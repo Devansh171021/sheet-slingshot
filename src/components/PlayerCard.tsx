@@ -6,10 +6,11 @@ interface PlayerCardProps {
   name: string;
   category: string;
   basePrice: number;
+  imageUrl?: string;
   status?: "sold" | "unsold" | "pending";
 }
 
-const PlayerCard = ({ name, category, basePrice, status = "pending" }: PlayerCardProps) => {
+const PlayerCard = ({ name, category, basePrice, imageUrl, status = "pending" }: PlayerCardProps) => {
   const getStatusColor = () => {
     switch (status) {
       case "sold":
@@ -26,8 +27,19 @@ const PlayerCard = ({ name, category, basePrice, status = "pending" }: PlayerCar
       <div className="p-6 space-y-4">
         <div className="flex items-start justify-between gap-4">
           <div className="flex items-center gap-3 flex-1">
-            <div className="w-12 h-12 rounded-full bg-muted flex items-center justify-center">
-              <User className="w-6 h-6 text-muted-foreground" />
+            <div className="w-12 h-12 rounded-full bg-muted flex items-center justify-center overflow-hidden border-2 border-primary/20">
+              {imageUrl ? (
+                <img 
+                  src={imageUrl} 
+                  alt={name}
+                  className="w-full h-full object-cover"
+                  onError={(e) => {
+                    e.currentTarget.style.display = 'none';
+                    e.currentTarget.nextElementSibling?.classList.remove('hidden');
+                  }}
+                />
+              ) : null}
+              <User className={`w-6 h-6 text-muted-foreground ${imageUrl ? 'hidden' : ''}`} />
             </div>
             <div className="flex-1 min-w-0">
               <h4 className="font-bold text-foreground truncate">{name}</h4>

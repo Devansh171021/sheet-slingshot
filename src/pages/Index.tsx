@@ -21,16 +21,16 @@ const INITIAL_TEAMS = [
 ];
 
 const MOCK_PLAYERS = [
-  { id: 1, name: "Virat Kohli", category: "Batsman", basePrice: 20000000 },
-  { id: 2, name: "Jasprit Bumrah", category: "Bowler", basePrice: 18000000 },
-  { id: 3, name: "Rohit Sharma", category: "Batsman", basePrice: 19000000 },
-  { id: 4, name: "KL Rahul", category: "Wicket Keeper", basePrice: 17000000 },
-  { id: 5, name: "Ravindra Jadeja", category: "All Rounder", basePrice: 16000000 },
-  { id: 6, name: "Mohammed Shami", category: "Bowler", basePrice: 15000000 },
-  { id: 7, name: "Rishabh Pant", category: "Wicket Keeper", basePrice: 14000000 },
-  { id: 8, name: "Hardik Pandya", category: "All Rounder", basePrice: 15000000 },
-  { id: 9, name: "Shubman Gill", category: "Batsman", basePrice: 13000000 },
-  { id: 10, name: "Yuzvendra Chahal", category: "Bowler", basePrice: 12000000 },
+  { id: 1, name: "Virat Kohli", category: "Men (Above 14 to Everyone who wants to Play in open)", basePrice: 20000000, imageUrl: "" },
+  { id: 2, name: "Jasprit Bumrah", category: "Men (Above 14 to Everyone who wants to Play in open)", basePrice: 18000000, imageUrl: "" },
+  { id: 3, name: "Rohit Sharma", category: "Men (Above 14 to Everyone who wants to Play in open)", basePrice: 19000000, imageUrl: "" },
+  { id: 4, name: "KL Rahul", category: "Men (Above 14 to Everyone who wants to Play in open)", basePrice: 17000000, imageUrl: "" },
+  { id: 5, name: "Ravindra Jadeja", category: "Men (Above 14 to Everyone who wants to Play in open)", basePrice: 16000000, imageUrl: "" },
+  { id: 6, name: "Mohammed Shami", category: "Men (Above 14 to Everyone who wants to Play in open)", basePrice: 15000000, imageUrl: "" },
+  { id: 7, name: "Rishabh Pant", category: "Men (Above 14 to Everyone who wants to Play in open)", basePrice: 14000000, imageUrl: "" },
+  { id: 8, name: "Hardik Pandya", category: "Men (Above 14 to Everyone who wants to Play in open)", basePrice: 15000000, imageUrl: "" },
+  { id: 9, name: "Shubman Gill", category: "Men (Above 14 to Everyone who wants to Play in open)", basePrice: 13000000, imageUrl: "" },
+  { id: 10, name: "Yuzvendra Chahal", category: "Men (Above 14 to Everyone who wants to Play in open)", basePrice: 12000000, imageUrl: "" },
 ];
 
 const Index = () => {
@@ -123,6 +123,7 @@ const Index = () => {
                     name={currentPlayer.name}
                     category={currentPlayer.category}
                     basePrice={currentPlayer.basePrice}
+                    imageUrl={currentPlayer.imageUrl}
                   />
                 </div>
               )}

@@ -1,8 +1,9 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import TeamCard from "@/components/TeamCard";
 import PlayerCard from "@/components/PlayerCard";
 import BiddingPanel from "@/components/BiddingPanel";
 import AuctionHeader from "@/components/AuctionHeader";
+import TeamDetailsDialog from "@/components/TeamDetailsDialog";
 import { Button } from "@/components/ui/button";
 import { ChevronRight, ChevronLeft } from "lucide-react";
 
@@ -40,6 +41,7 @@ const Index = () => {
   const [soldPlayers, setSoldPlayers] = useState<any[]>([]);
   const [unsoldPlayers, setUnsoldPlayers] = useState<any[]>([]);
   const [round, setRound] = useState(1);
+  const [selectedTeam, setSelectedTeam] = useState<string | null>(null);
 
   const currentPlayer = players[currentPlayerIndex];
 
@@ -93,6 +95,19 @@ const Index = () => {
       setCurrentPlayerIndex(currentPlayerIndex - 1);
     }
   };
+
+  const getTeamPlayers = (teamName: string) => {
+    return soldPlayers.filter(player => player.team === teamName);
+  };
+
+  const getTeamTotalSpent = (teamName: string) => {
+    const teamPlayers = getTeamPlayers(teamName);
+    return teamPlayers.reduce((total, player) => total + player.soldPrice, 0);
+  };
+
+  const selectedTeamData = selectedTeam 
+    ? teams.find(t => t.name === selectedTeam)
+    : null;
 
   return (
     <div className="min-h-screen bg-background">
@@ -157,11 +172,24 @@ const Index = () => {
                   purse={team.purse}
                   playerCount={team.playerCount}
                   color={team.color}
+                  onClick={() => setSelectedTeam(team.name)}
                 />
               ))}
             </div>
           </div>
         </div>
+
+        {selectedTeamData && (
+          <TeamDetailsDialog
+            open={selectedTeam !== null}
+            onOpenChange={(open) => !open && setSelectedTeam(null)}
+            teamName={selectedTeamData.name}
+            teamColor={selectedTeamData.color}
+            players={getTeamPlayers(selectedTeamData.name)}
+            totalSpent={getTeamTotalSpent(selectedTeamData.name)}
+            remainingPurse={selectedTeamData.purse}
+          />
+        )}
       </div>
     </div>
   );

@@ -23,9 +23,10 @@ interface BiddingPanelProps {
   teams: Array<{ name: string; purse: number }>;
   onSold: (teamName: string, amount: number) => void;
   onUnsold: () => void;
+  round: number;
 }
 
-const BiddingPanel = ({ currentPlayer, teams, onSold, onUnsold }: BiddingPanelProps) => {
+const BiddingPanel = ({ currentPlayer, teams, onSold, onUnsold, round }: BiddingPanelProps) => {
   const [selectedTeam, setSelectedTeam] = useState<string>("");
   const [bidAmount, setBidAmount] = useState<string>("");
 
@@ -34,15 +35,27 @@ const BiddingPanel = ({ currentPlayer, teams, onSold, onUnsold }: BiddingPanelPr
       toast.error("Please select a team");
       return;
     }
-    if (!bidAmount || parseFloat(bidAmount) <= 0) {
-      toast.error("Please enter a valid bid amount");
-      return;
+    
+    const bidValue = parseFloat(bidAmount);
+    
+    // Round 3 allows 0 cr bids
+    if (round === 3) {
+      if (!bidAmount || bidValue < 0) {
+        toast.error("Please enter a valid bid amount (0 or more)");
+        return;
+      }
+    } else {
+      if (!bidAmount || bidValue <= 0) {
+        toast.error("Please enter a valid bid amount");
+        return;
+      }
     }
 
-    const amountInRupees = parseFloat(bidAmount) * 10000000;
+    const amountInRupees = bidValue * 10000000;
     const team = teams.find(t => t.name === selectedTeam);
     
-    if (team && amountInRupees > team.purse) {
+    // In round 3, allow teams with 0 purse to bid 0
+    if (round !== 3 && team && amountInRupees > team.purse) {
       toast.error("Team doesn't have enough purse!");
       return;
     }
@@ -70,33 +83,7 @@ const BiddingPanel = ({ currentPlayer, teams, onSold, onUnsold }: BiddingPanelPr
 
   return (
     <Card className="bg-gradient-card border-border/50 shadow-card">
-      <div className="p-8 space-y-6">
-        <div className="text-center space-y-4">
-          <div className="flex justify-center">
-            <div className="w-32 h-32 rounded-full bg-muted flex items-center justify-center overflow-hidden border-4 border-primary/30 shadow-glow">
-              {currentPlayer.imageUrl ? (
-                <img 
-                  src={currentPlayer.imageUrl} 
-                  alt={currentPlayer.name}
-                  className="w-full h-full object-cover"
-                  onError={(e) => {
-                    e.currentTarget.style.display = 'none';
-                    e.currentTarget.nextElementSibling?.classList.remove('hidden');
-                  }}
-                />
-              ) : null}
-              <User className={`w-16 h-16 text-muted-foreground ${currentPlayer.imageUrl ? 'hidden' : ''}`} />
-            </div>
-          </div>
-          <div>
-            <h2 className="text-3xl font-bold text-foreground">{currentPlayer.name}</h2>
-            <p className="text-muted-foreground">{currentPlayer.category}</p>
-            <p className="text-xl font-semibold text-accent mt-2">
-              Base: ₹{(currentPlayer.basePrice / 10000000).toFixed(2)} Crores
-            </p>
-          </div>
-        </div>
-
+      <div className="p-6 space-y-6">
         <div className="grid gap-4">
           <div className="space-y-2">
             <Label htmlFor="team">Select Team</Label>
@@ -115,13 +102,15 @@ const BiddingPanel = ({ currentPlayer, teams, onSold, onUnsold }: BiddingPanelPr
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="amount">Bid Amount (in Crores)</Label>
+            <Label htmlFor="amount">
+              Bid Amount (in Crores) {round === 3 && <span className="text-accent text-sm">(0 allowed in Round 3)</span>}
+            </Label>
             <Input
               id="amount"
               type="number"
               step="0.01"
-              min="0"
-              placeholder="Enter amount"
+              min={round === 3 ? "0" : "0.01"}
+              placeholder={round === 3 ? "Enter amount (0 or more)" : "Enter amount"}
               value={bidAmount}
               onChange={(e) => setBidAmount(e.target.value)}
               className="bg-input border-border text-foreground"

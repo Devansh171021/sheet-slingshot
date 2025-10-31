@@ -22,26 +22,36 @@ const INITIAL_TEAMS = [
 ];
 
 const MOCK_PLAYERS = [
-  { id: 1, name: "Virat Kohli", category: "Men (Above 14 to Everyone who wants to Play in open)", basePrice: 20000000, imageUrl: "" },
-  { id: 2, name: "Jasprit Bumrah", category: "Men (Above 14 to Everyone who wants to Play in open)", basePrice: 18000000, imageUrl: "" },
-  { id: 3, name: "Rohit Sharma", category: "Men (Above 14 to Everyone who wants to Play in open)", basePrice: 19000000, imageUrl: "" },
-  { id: 4, name: "KL Rahul", category: "Men (Above 14 to Everyone who wants to Play in open)", basePrice: 17000000, imageUrl: "" },
-  { id: 5, name: "Ravindra Jadeja", category: "Men (Above 14 to Everyone who wants to Play in open)", basePrice: 16000000, imageUrl: "" },
-  { id: 6, name: "Mohammed Shami", category: "Men (Above 14 to Everyone who wants to Play in open)", basePrice: 15000000, imageUrl: "" },
-  { id: 7, name: "Rishabh Pant", category: "Men (Above 14 to Everyone who wants to Play in open)", basePrice: 14000000, imageUrl: "" },
-  { id: 8, name: "Hardik Pandya", category: "Men (Above 14 to Everyone who wants to Play in open)", basePrice: 15000000, imageUrl: "" },
-  { id: 9, name: "Shubman Gill", category: "Men (Above 14 to Everyone who wants to Play in open)", basePrice: 13000000, imageUrl: "" },
-  { id: 10, name: "Yuzvendra Chahal", category: "Men (Above 14 to Everyone who wants to Play in open)", basePrice: 12000000, imageUrl: "" },
+  { id: 1, name: "Virat Kohli", category: "Men (Above 14 to Everyone who wants to Play in open)", role: "Batsman", basePrice: 20000000, imageUrl: "" },
+  { id: 2, name: "Jasprit Bumrah", category: "Men (Above 14 to Everyone who wants to Play in open)", role: "Bowler", basePrice: 18000000, imageUrl: "" },
+  { id: 3, name: "Rohit Sharma", category: "Men (Above 14 to Everyone who wants to Play in open)", role: "Batsman", basePrice: 19000000, imageUrl: "" },
+  { id: 4, name: "KL Rahul", category: "Men (Above 14 to Everyone who wants to Play in open)", role: "Wicket Keeper", basePrice: 17000000, imageUrl: "" },
+  { id: 5, name: "Ravindra Jadeja", category: "Men (Above 14 to Everyone who wants to Play in open)", role: "Allrounder", basePrice: 16000000, imageUrl: "" },
+  { id: 6, name: "Mohammed Shami", category: "Men (Above 14 to Everyone who wants to Play in open)", role: "Bowler", basePrice: 15000000, imageUrl: "" },
+  { id: 7, name: "Rishabh Pant", category: "Men (Above 14 to Everyone who wants to Play in open)", role: "Wicket Keeper", basePrice: 14000000, imageUrl: "" },
+  { id: 8, name: "Hardik Pandya", category: "Men (Above 14 to Everyone who wants to Play in open)", role: "Allrounder", basePrice: 15000000, imageUrl: "" },
+  { id: 9, name: "Shubman Gill", category: "Men (Above 14 to Everyone who wants to Play in open)", role: "Batsman", basePrice: 13000000, imageUrl: "" },
+  { id: 10, name: "Yuzvendra Chahal", category: "Men (Above 14 to Everyone who wants to Play in open)", role: "Bowler", basePrice: 12000000, imageUrl: "" },
 ];
 
 const Index = () => {
   const [teams, setTeams] = useState(INITIAL_TEAMS);
-  const [players, setPlayers] = useState(MOCK_PLAYERS);
+  const [allPlayers] = useState(MOCK_PLAYERS);
+  const [players, setPlayers] = useState<any[]>([]);
   const [currentPlayerIndex, setCurrentPlayerIndex] = useState(0);
   const [soldPlayers, setSoldPlayers] = useState<any[]>([]);
   const [unsoldPlayers, setUnsoldPlayers] = useState<any[]>([]);
   const [round, setRound] = useState(1);
+  const [currentRole, setCurrentRole] = useState<string>("Batsman");
   const [selectedTeam, setSelectedTeam] = useState<string | null>(null);
+
+  const roles = ["Batsman", "Bowler", "Allrounder", "Wicket Keeper"];
+
+  // Initialize players by role for round 1
+  useState(() => {
+    const batsmanPlayers = allPlayers.filter(p => p.role === "Batsman");
+    setPlayers(batsmanPlayers);
+  });
 
   const currentPlayer = players[currentPlayerIndex];
 
@@ -58,7 +68,7 @@ const Index = () => {
     if (currentPlayerIndex < players.length - 1) {
       setCurrentPlayerIndex(currentPlayerIndex + 1);
     } else {
-      handleRoundComplete();
+      handleRoleComplete();
     }
   };
 
@@ -68,19 +78,39 @@ const Index = () => {
     if (currentPlayerIndex < players.length - 1) {
       setCurrentPlayerIndex(currentPlayerIndex + 1);
     } else {
-      handleRoundComplete();
+      handleRoleComplete();
     }
   };
 
-  const handleRoundComplete = () => {
-    if (round === 1 && unsoldPlayers.length > 0) {
-      setPlayers(unsoldPlayers);
-      setUnsoldPlayers([]);
+  const handleRoleComplete = () => {
+    const currentRoleIndex = roles.indexOf(currentRole);
+    
+    if (currentRoleIndex < roles.length - 1) {
+      // Move to next role in same round
+      const nextRole = roles[currentRoleIndex + 1];
+      setCurrentRole(nextRole);
+      const nextRolePlayers = round === 1 
+        ? allPlayers.filter(p => p.role === nextRole)
+        : unsoldPlayers.filter(p => p.role === nextRole);
+      setPlayers(nextRolePlayers);
       setCurrentPlayerIndex(0);
-      setRound(2);
-    } else if (round === 2 && unsoldPlayers.length > 0) {
-      setRound(3);
-      // Lottery logic would go here
+    } else {
+      // All roles complete, move to next round
+      if (round === 1 && unsoldPlayers.length > 0) {
+        setRound(2);
+        setCurrentRole("Batsman");
+        const batsmanUnsold = unsoldPlayers.filter(p => p.role === "Batsman");
+        setPlayers(batsmanUnsold);
+        setUnsoldPlayers([]);
+        setCurrentPlayerIndex(0);
+      } else if (round === 2 && unsoldPlayers.length > 0) {
+        setRound(3);
+        setCurrentRole("Batsman");
+        const batsmanUnsold = unsoldPlayers.filter(p => p.role === "Batsman");
+        setPlayers(batsmanUnsold);
+        setUnsoldPlayers([]);
+        setCurrentPlayerIndex(0);
+      }
     }
   };
 
@@ -119,9 +149,10 @@ const Index = () => {
           unsoldPlayers={unsoldPlayers.length}
         />
 
-        <div className="grid lg:grid-cols-3 gap-8">
-          <div className="lg:col-span-2 space-y-6">
-            <div className="flex items-center gap-4">
+        <div className="grid lg:grid-cols-12 gap-6">
+          {/* Player Card - Left (Large) */}
+          <div className="lg:col-span-4 space-y-4">
+            <div className="flex items-center gap-2">
               <Button
                 variant="outline"
                 size="icon"
@@ -131,18 +162,7 @@ const Index = () => {
               >
                 <ChevronLeft className="w-4 h-4" />
               </Button>
-              
-              {currentPlayer && (
-                <div className="flex-1">
-                  <PlayerCard
-                    name={currentPlayer.name}
-                    category={currentPlayer.category}
-                    basePrice={currentPlayer.basePrice}
-                    imageUrl={currentPlayer.imageUrl}
-                  />
-                </div>
-              )}
-
+              <h3 className="text-xl font-bold text-foreground">Current Player</h3>
               <Button
                 variant="outline"
                 size="icon"
@@ -153,17 +173,32 @@ const Index = () => {
                 <ChevronRight className="w-4 h-4" />
               </Button>
             </div>
+            
+            {currentPlayer && (
+              <PlayerCard
+                name={currentPlayer.name}
+                category={currentPlayer.category}
+                basePrice={currentPlayer.basePrice}
+                imageUrl={currentPlayer.imageUrl}
+              />
+            )}
+          </div>
 
+          {/* Bidding Panel - Middle */}
+          <div className="lg:col-span-4">
+            <h3 className="text-xl font-bold text-foreground mb-4">Auction Controls</h3>
             <BiddingPanel
               currentPlayer={currentPlayer}
               teams={teams}
               onSold={handleSold}
               onUnsold={handleUnsold}
+              round={round}
             />
           </div>
 
-          <div className="space-y-4">
-            <h3 className="text-2xl font-bold text-foreground">Teams</h3>
+          {/* Teams - Right */}
+          <div className="lg:col-span-4 space-y-4">
+            <h3 className="text-xl font-bold text-foreground">Teams</h3>
             <div className="space-y-3 max-h-[800px] overflow-y-auto pr-2">
               {teams.map((team) => (
                 <TeamCard

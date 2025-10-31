@@ -103,7 +103,14 @@ const buildImageCandidates = (playerName: string, rawUrl?: string): string[] => 
   const sanitized = sanitizeFileName(playerName);
   const extensions = ['jpg', 'jpeg', 'png', 'webp'];
   
-  // Try exact sanitized name
+  // Try exact name as-is (case-insensitive matching handled by server)
+  extensions.forEach(ext => {
+    candidates.push(`/images/players/${playerName}.${ext}`);
+    candidates.push(`/images/players/${playerName.toLowerCase()}.${ext}`);
+    candidates.push(`/images/players/${playerName.toUpperCase()}.${ext}`);
+  });
+  
+  // Try sanitized name
   extensions.forEach(ext => {
     candidates.push(`/images/players/${sanitized}.${ext}`);
   });
@@ -113,6 +120,9 @@ const buildImageCandidates = (playerName: string, rawUrl?: string): string[] => 
     playerName.toLowerCase().replace(/\s+/g, '-'),
     playerName.toLowerCase().replace(/\s+/g, '_'),
     playerName.toLowerCase().replace(/\s+/g, ''),
+    playerName.replace(/\s+/g, '-'),
+    playerName.replace(/\s+/g, '_'),
+    playerName.replace(/\s+/g, ''),
   ];
   
   nameVariations.forEach(variation => {
@@ -161,8 +171,22 @@ const Index = () => {
   const [round, setRound] = useState(1);
   const [selectedTeam, setSelectedTeam] = useState<string | null>(null);
   const [isTeamDialogOpen, setIsTeamDialogOpen] = useState(false);
+  const [currentImageSrc, setCurrentImageSrc] = useState<string>("");
+  const [imageError, setImageError] = useState(false);
 
   const currentPlayer = players[currentPlayerIndex] || null;
+
+  // Update image source when player changes
+  useEffect(() => {
+    if (currentPlayer) {
+      const candidates = buildImageCandidates(currentPlayer.name, currentPlayer.imageUrl);
+      setCurrentImageSrc(candidates[0] || "");
+      setImageError(false);
+      // Log for debugging
+      console.log("Player:", currentPlayer.name);
+      console.log("Trying image candidates:", candidates.slice(0, 5));
+    }
+  }, [currentPlayer]);
 
   useEffect(() => {
     const fetchPlayersFromSheet = async () => {
@@ -307,32 +331,43 @@ const Index = () => {
               <div className="bg-gradient-card border border-border/50 rounded-xl p-8 shadow-card">
                 {/* Photo */}
                 <div className="w-full aspect-[3/4] rounded-lg bg-muted/30 flex items-center justify-center overflow-hidden mb-6 border-2 border-border/50">
-                  <img
-                    src={buildImageCandidates(currentPlayer.name, currentPlayer.imageUrl)[0] || ""}
-                    alt={currentPlayer.name}
-                    className="w-full h-full object-cover"
-                    loading="lazy"
-                    crossOrigin="anonymous"
-                    referrerPolicy="no-referrer"
-                    data-index={0}
-                    onError={(e) => {
-                      const el = e.currentTarget as HTMLImageElement & { dataset: { index?: string } };
-                      const list = buildImageCandidates(currentPlayer.name, currentPlayer.imageUrl);
-                      const idx = Number(el.dataset.index || 0);
-                      const next = list[idx + 1];
-                      if (next) {
-                        el.dataset.index = String(idx + 1);
-                        el.src = next;
-                      } else {
-                        el.style.display = "none";
-                        const fallback = el.nextElementSibling as HTMLElement;
-                        if (fallback) fallback.classList.remove("hidden");
-                      }
-                    }}
-                  />
-                  <div className="hidden w-full h-full flex items-center justify-center">
-                    <User className="w-24 h-24 text-muted-foreground" />
-                  </div>
+                  {!imageError && currentImageSrc ? (
+                    <img
+                      key={currentPlayer.name} // Force re-render on player change
+                      src={currentImageSrc}
+                      alt={currentPlayer.name}
+                      className="w-full h-full object-cover"
+                      loading="eager"
+                      crossOrigin="anonymous"
+                      referrerPolicy="no-referrer"
+                      onError={() => {
+                        const candidates = buildImageCandidates(currentPlayer.name, currentPlayer.imageUrl);
+                        const currentIndex = candidates.indexOf(currentImageSrc);
+                        const nextIndex = currentIndex + 1;
+                        
+                        if (nextIndex < candidates.length) {
+                          // Try next candidate
+                          console.log(`Image failed: ${currentImageSrc}, trying next: ${candidates[nextIndex]}`);
+                          setCurrentImageSrc(candidates[nextIndex]);
+                        } else {
+                          // All candidates failed
+                          console.log("All image candidates failed, showing placeholder");
+                          setImageError(true);
+                        }
+                      }}
+                      onLoad={() => {
+                        console.log(`Successfully loaded image: ${currentImageSrc}`);
+                        setImageError(false);
+                      }}
+                    />
+                  ) : (
+                    <div className="w-full h-full flex flex-col items-center justify-center">
+                      <User className="w-24 h-24 text-muted-foreground mb-2" />
+                      <p className="text-xs text-muted-foreground text-center px-4">
+                        No image found
+                      </p>
+                    </div>
+                  )}
                 </div>
                 
                 {/* Name + Category */}

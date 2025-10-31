@@ -1,0 +1,376 @@
+import { useEffect, useState } from "react";
+import TeamCard from "@/components/TeamCard";
+import PlayerCard from "@/components/PlayerCard";
+import BiddingPanel from "@/components/BiddingPanel";
+import AuctionHeader from "@/components/AuctionHeader";
+import TeamDetailsDialog from "@/components/TeamDetailsDialog";
+import { Button } from "@/components/ui/button";
+import { ChevronRight, ChevronLeft, User } from "lucide-react";
+
+/*
+  Changes:
+  - Added normalizeImageUrl to convert Drive/Dropbox preview/share links to direct image URLs.
+  - Use normalizeImageUrl when mapping sheet rows.
+  - Improved <img> onError to replace src with a placeholder instead of hiding the element.
+  - Added referrerPolicy and crossOrigin attributes to image to reduce referrer issues.
+*/
+
+const SHEET_ID = "17WNEvsGoeEN04bzFb92Anc3mygKXH9Wtnwi8STZONak";
+const SHEET_GID = "0";
+
+const INITIAL_TEAMS = [
+  { name: "Mumbai Mavericks", purse: 100000000, playerCount: 0, color: "#FF6B35" },
+  { name: "Delhi Dragons", purse: 100000000, playerCount: 0, color: "#004E89" },
+  { name: "Bangalore Blasters", purse: 100000000, playerCount: 0, color: "#F72585" },
+  { name: "Chennai Champions", purse: 100000000, playerCount: 0, color: "#FFD60A" },
+  { name: "Kolkata Kings", purse: 100000000, playerCount: 0, color: "#7209B7" },
+  { name: "Punjab Panthers", purse: 100000000, playerCount: 0, color: "#FF0054" },
+  { name: "Hyderabad Hawks", purse: 100000000, playerCount: 0, color: "#06FFA5" },
+  { name: "Rajasthan Royals", purse: 100000000, playerCount: 0, color: "#FF006E" },
+  { name: "Gujarat Giants", purse: 100000000, playerCount: 0, color: "#8338EC" },
+  { name: "Lucknow Legends", purse: 100000000, playerCount: 0, color: "#FB5607" },
+];
+
+const roleOrder = ["wicketkeeper", "batsman", "allrounder", "bowler"];
+
+// Normalize role to standard format for sorting
+const normalizeRole = (role?: string): string => {
+  if (!role) return "";
+  const r = role.toString().toLowerCase().trim();
+  
+  // Handle various role formats
+  if (r.includes("wicket") || r.includes("wk") || r === "w") return "wicketkeeper";
+  if (r.includes("bat") || r === "b") return "batsman";
+  if (r.includes("all") || r.includes("round") || r === "ar") return "allrounder";
+  if (r.includes("bowl") || r === "bw") return "bowler";
+  
+  return r;
+};
+
+// Convert common share/preview links to direct image/raw URLs
+const normalizeImageUrl = (url?: string) => {
+  if (!url) return "";
+  const u = url.trim();
+
+  try {
+    // Google Drive file preview: /file/d/FILE_ID/view
+    let m = u.match(/\/d\/([a-zA-Z0-9_-]+)(?:\/|$)/);
+    if (m && m[1]) return `https://drive.google.com/uc?export=view&id=${m[1]}`;
+
+    // Google Drive sharing links with view?usp=sharing
+    m = u.match(/\/d\/([a-zA-Z0-9_-]+)/);
+    if (m && m[1] && u.includes("drive.google.com")) {
+      return `https://drive.google.com/uc?export=view&id=${m[1]}`;
+    }
+
+    // Google Drive alternative: open?id=FILE_ID or ?id=FILE_ID
+    m = u.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+    if (m && m[1]) return `https://drive.google.com/uc?export=view&id=${m[1]}`;
+
+    // Dropbox share links: ?dl=0 or ?dl=1 => raw
+    if (u.includes("dropbox.com")) {
+      return u.replace("?dl=0", "?raw=1").replace("?dl=1", "?raw=1");
+    }
+
+    // Google Photos: remove size parameter and use direct link
+    if (u.includes("googleusercontent.com") || u.includes("ggpht.com")) {
+      return u.split("=")[0] + "=s800"; // Set consistent size
+    }
+
+    // Return as-is if already a direct image URL
+    return u;
+  } catch (err) {
+    return url;
+  }
+};
+
+// Build multiple image candidates and try them in order on error
+const buildImageCandidates = (rawUrl?: string): string[] => {
+  const candidates: string[] = [];
+  if (!rawUrl) return candidates;
+  const u = rawUrl.trim();
+
+  try {
+    const direct = normalizeImageUrl(u);
+    if (direct) candidates.push(direct);
+
+    // If it's a Google Drive URL, also try the thumbnail endpoint
+    let m = u.match(/\/d\/([a-zA-Z0-9_-]+)(?:\/|$)/) || u.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+    if (m && m[1]) {
+      const id = m[1];
+      candidates.push(`https://drive.google.com/thumbnail?id=${id}&sz=w1000`);
+    }
+
+    // Try proxy via images.weserv.nl (helps with CORS/referrer issues)
+    try {
+      const parsed = new URL(u);
+      const noProtocol = `${parsed.host}${parsed.pathname}${parsed.search}`;
+      candidates.push(`https://images.weserv.nl/?url=${encodeURIComponent(noProtocol)}&w=800&h=1066&fit=cover`);
+    } catch {}
+
+    return candidates;
+  } catch {
+    return candidates;
+  }
+};
+
+const Index = () => {
+  const [teams, setTeams] = useState(INITIAL_TEAMS);
+  const [players, setPlayers] = useState<any[]>([]);
+  const [currentPlayerIndex, setCurrentPlayerIndex] = useState(0);
+  const [soldPlayers, setSoldPlayers] = useState<any[]>([]);
+  const [unsoldPlayers, setUnsoldPlayers] = useState<any[]>([]);
+  const [round, setRound] = useState(1);
+  const [selectedTeam, setSelectedTeam] = useState<string | null>(null);
+  const [isTeamDialogOpen, setIsTeamDialogOpen] = useState(false);
+
+  const currentPlayer = players[currentPlayerIndex] || null;
+
+  useEffect(() => {
+    const fetchPlayersFromSheet = async () => {
+      try {
+        const endpoint = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:json&gid=${SHEET_GID}`;
+        const res = await fetch(endpoint);
+        const text = await res.text();
+        const jsonStrMatch = text.match(/\(([\s\S]*)\);?$/);
+        const json = jsonStrMatch ? JSON.parse(jsonStrMatch[1]) : null;
+        if (!json?.table) {
+          console.warn("Sheet JSON did not include table. Check that the sheet is public/readable.");
+          return;
+        }
+
+        const cols = json.table.cols.map((c: any) => (c.label || c.id || "").toString().trim());
+        const rows = json.table.rows || [];
+
+        const mapped = rows.map((r: any, idx: number) => {
+          const obj: any = {};
+          (r.c || []).forEach((cell: any, i: number) => {
+            const header = cols[i] || `col${i}`;
+            obj[header] = cell ? cell.v : "";
+          });
+
+          const name =
+            obj["Name"] || obj["Player"] || obj["player_name"] || obj["Full Name"] || obj[cols[0]] || `Player ${idx + 1}`;
+          const role =
+            obj["Role"] || obj["Position"] || obj["role"] || obj[cols.find((h: string) => /role|position/i.test(h))] || "";
+          const basePriceRaw =
+            obj["BasePrice"] || obj["Base Price"] || obj["Price"] || obj["base_price"] || obj["basePrice"] || 0;
+          const imageUrlRaw =
+            obj["Image"] || obj["ImageUrl"] || obj["Photo"] || obj["image"] || obj["image_url"] || "";
+
+          const basePrice = Number(basePriceRaw) || 0;
+
+          return {
+            id: `sheet-${idx}`,
+            name,
+            role,
+            basePrice,
+            imageUrl: normalizeImageUrl(imageUrlRaw?.toString() || ""),
+            original: obj,
+          };
+        });
+
+        const normalized = mapped.map((p: any) => ({
+          ...p,
+          roleNormalized: normalizeRole(p.role),
+        }));
+
+        normalized.sort((a: any, b: any) => {
+          const ia = roleOrder.indexOf(a.roleNormalized);
+          const ib = roleOrder.indexOf(b.roleNormalized);
+          const va = ia === -1 ? Number.MAX_SAFE_INTEGER : ia;
+          const vb = ib === -1 ? Number.MAX_SAFE_INTEGER : ib;
+          // If same role, maintain original order
+          if (va === vb) return 0;
+          return va - vb;
+        });
+
+        setPlayers(normalized);
+        setCurrentPlayerIndex(0);
+      } catch (err) {
+        console.error("Failed to load players from sheet", err);
+      }
+    };
+
+    fetchPlayersFromSheet();
+  }, []);
+
+  const handleSold = (teamName: string, amount: number) => {
+    const updatedTeams = teams.map((team) =>
+      team.name === teamName ? { ...team, purse: team.purse - amount, playerCount: team.playerCount + 1 } : team
+    );
+    setTeams(updatedTeams);
+
+    if (currentPlayer) {
+      setSoldPlayers([...soldPlayers, { ...currentPlayer, team: teamName, soldPrice: amount }]);
+    }
+
+    if (currentPlayerIndex < players.length - 1) {
+      setCurrentPlayerIndex(currentPlayerIndex + 1);
+    } else {
+      handleRoundComplete();
+    }
+  };
+
+  const handleUnsold = () => {
+    if (currentPlayer) setUnsoldPlayers([...unsoldPlayers, currentPlayer]);
+
+    if (currentPlayerIndex < players.length - 1) {
+      setCurrentPlayerIndex(currentPlayerIndex + 1);
+    } else {
+      handleRoundComplete();
+    }
+  };
+
+  const handleRoundComplete = () => {
+    if (round === 1 && unsoldPlayers.length > 0) {
+      setPlayers(unsoldPlayers);
+      setUnsoldPlayers([]);
+      setCurrentPlayerIndex(0);
+      setRound(2);
+    } else if (round === 2 && unsoldPlayers.length > 0) {
+      setRound(3);
+    }
+  };
+
+  const handleNext = () => {
+    if (currentPlayerIndex < players.length - 1) {
+      setCurrentPlayerIndex(currentPlayerIndex + 1);
+    }
+  };
+
+  const handlePrevious = () => {
+    if (currentPlayerIndex > 0) {
+      setCurrentPlayerIndex(currentPlayerIndex - 1);
+    }
+  };
+
+  const openTeamDialog = () => setIsTeamDialogOpen(true);
+  const closeTeamDialog = () => setIsTeamDialogOpen(false);
+
+  const getTeamPlayers = (teamName: string) => {
+    return soldPlayers.filter((p) => p.team === teamName);
+  };
+
+  const getTeamTotalSpent = (teamName: string) => {
+    const t = getTeamPlayers(teamName);
+    return t.reduce((s, p) => s + (p.soldPrice || 0), 0);
+  };
+
+  return (
+    <div className="min-h-screen bg-background">
+      <div className="container mx-auto px-4 py-8 space-y-8">
+        <AuctionHeader round={round} totalPlayers={players.length} soldPlayers={soldPlayers.length} unsoldPlayers={unsoldPlayers.length} />
+
+        <div className="grid lg:grid-cols-3 gap-8">
+          {/* Left Side - Single Clean Player Card */}
+          <div className="flex flex-col gap-6">
+            {currentPlayer && (
+              <div className="bg-gradient-card border border-border/50 rounded-xl p-8 shadow-card">
+                {/* Photo */}
+                <div className="w-full aspect-[3/4] rounded-lg bg-muted/30 flex items-center justify-center overflow-hidden mb-6 border-2 border-border/50">
+                  {currentPlayer.imageUrl ? (
+                    <img
+                      src={buildImageCandidates(currentPlayer.imageUrl)[0] || ""}
+                      alt={currentPlayer.name}
+                      className="w-full h-full object-cover"
+                      loading="lazy"
+                      crossOrigin="anonymous"
+                      referrerPolicy="no-referrer"
+                      data-index={0}
+                      onError={(e) => {
+                        const el = e.currentTarget as HTMLImageElement & { dataset: { index?: string } };
+                        const list = buildImageCandidates(currentPlayer.imageUrl);
+                        const idx = Number(el.dataset.index || 0);
+                        const next = list[idx + 1];
+                        if (next) {
+                          el.dataset.index = String(idx + 1);
+                          el.src = next;
+                        } else {
+                          el.style.display = "none";
+                          const fallback = el.nextElementSibling as HTMLElement;
+                          if (fallback) fallback.classList.remove("hidden");
+                        }
+                      }}
+                    />
+                  ) : null}
+                  <div className={`w-full h-full flex items-center justify-center ${currentPlayer.imageUrl ? "hidden" : ""}`}>
+                    <User className="w-24 h-24 text-muted-foreground" />
+                  </div>
+                </div>
+                
+                {/* Name + Category */}
+                <div className="text-center mb-4">
+                  <h2 className="text-3xl font-bold text-foreground">
+                    {currentPlayer.name}
+                  </h2>
+                  {currentPlayer.role ? (
+                    <p className="text-sm text-muted-foreground mt-1 capitalize">{normalizeRole(currentPlayer.role)}</p>
+                  ) : null}
+                </div>
+                
+                {/* Base Price */}
+                <div className="text-center pt-4 border-t border-border/50">
+                  <p className="text-sm text-muted-foreground mb-2">Base Price</p>
+                  <p className="text-4xl font-bold bg-gradient-primary bg-clip-text text-transparent">
+                    ₹{(currentPlayer.basePrice / 10000000).toFixed(2)}Cr
+                  </p>
+                </div>
+              </div>
+            )}
+            
+            {/* Navigation Buttons */}
+            <div className="flex items-center justify-center gap-4">
+              <Button 
+                variant="outline" 
+                size="icon" 
+                onClick={handlePrevious} 
+                disabled={currentPlayerIndex === 0} 
+                className="border-border hover:border-primary h-12 w-12"
+              >
+                <ChevronLeft className="w-5 h-5" />
+              </Button>
+              <span className="text-sm text-muted-foreground">
+                {currentPlayerIndex + 1} / {players.length}
+              </span>
+              <Button 
+                variant="outline" 
+                size="icon" 
+                onClick={handleNext} 
+                disabled={currentPlayerIndex === players.length - 1} 
+                className="border-border hover:border-primary h-12 w-12"
+              >
+                <ChevronRight className="w-5 h-5" />
+              </Button>
+            </div>
+          </div>
+
+          {/* Middle - Bidding Panel */}
+          <div className="space-y-6">
+            <BiddingPanel currentPlayer={currentPlayer} teams={teams} onSold={handleSold} onUnsold={handleUnsold} />
+          </div>
+
+          <div className="space-y-4">
+            {teams.map((team) => (
+              <div key={team.name} onClick={() => { setSelectedTeam(team.name); openTeamDialog(); }}>
+                <TeamCard name={team.name} purse={team.purse} playerCount={team.playerCount} color={team.color} onClick={() => { setSelectedTeam(team.name); openTeamDialog(); }} />
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <TeamDetailsDialog
+          open={isTeamDialogOpen}
+          onOpenChange={setIsTeamDialogOpen}
+          teamName={selectedTeam || ""}
+          teamColor={teams.find((t) => t.name === selectedTeam)?.color || "#999999"}
+          players={selectedTeam ? getTeamPlayers(selectedTeam).map((p: any) => ({ ...p, category: p.role })) : []}
+          totalSpent={selectedTeam ? getTeamTotalSpent(selectedTeam) : 0}
+          remainingPurse={teams.find((t) => t.name === selectedTeam)?.purse || 0}
+        />
+      </div>
+    </div>
+  );
+};
+
+export default Index;

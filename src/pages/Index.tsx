@@ -4,6 +4,7 @@ import PlayerCard from "@/components/PlayerCard";
 import BiddingPanel from "@/components/BiddingPanel";
 import AuctionHeader from "@/components/AuctionHeader";
 import TeamDetailsDialog from "@/components/TeamDetailsDialog";
+import SheetsConfig from "@/components/SheetsConfig";
 import { Button } from "@/components/ui/button";
 import { ChevronRight, ChevronLeft } from "lucide-react";
 
@@ -36,7 +37,7 @@ const MOCK_PLAYERS = [
 
 const Index = () => {
   const [teams, setTeams] = useState(INITIAL_TEAMS);
-  const [allPlayers] = useState(MOCK_PLAYERS);
+  const [allPlayers, setAllPlayers] = useState(MOCK_PLAYERS);
   const [players, setPlayers] = useState<any[]>([]);
   const [currentPlayerIndex, setCurrentPlayerIndex] = useState(0);
   const [soldPlayers, setSoldPlayers] = useState<any[]>([]);
@@ -44,14 +45,31 @@ const Index = () => {
   const [round, setRound] = useState(1);
   const [currentRole, setCurrentRole] = useState<string>("Batsman");
   const [selectedTeam, setSelectedTeam] = useState<string | null>(null);
+  const [showConfig, setShowConfig] = useState(true);
 
   const roles = ["Batsman", "Bowler", "Allrounder", "Wicket Keeper"];
 
   // Initialize players by role for round 1
   useState(() => {
-    const batsmanPlayers = allPlayers.filter(p => p.role === "Batsman");
-    setPlayers(batsmanPlayers);
+    if (allPlayers.length > 0) {
+      const batsmanPlayers = allPlayers.filter(p => p.role === "Batsman");
+      setPlayers(batsmanPlayers);
+      setShowConfig(false);
+    }
   });
+
+  const handleLoadPlayers = (loadedPlayers: any[]) => {
+    setAllPlayers(loadedPlayers);
+    const batsmanPlayers = loadedPlayers.filter(p => p.role === "Batsman");
+    setPlayers(batsmanPlayers);
+    setShowConfig(false);
+    setCurrentPlayerIndex(0);
+    setSoldPlayers([]);
+    setUnsoldPlayers([]);
+    setRound(1);
+    setCurrentRole("Batsman");
+    setTeams(INITIAL_TEAMS);
+  };
 
   const currentPlayer = players[currentPlayerIndex];
 
@@ -142,12 +160,16 @@ const Index = () => {
   return (
     <div className="min-h-screen bg-background">
       <div className="container mx-auto px-4 py-8 space-y-8">
-        <AuctionHeader
-          round={round}
-          totalPlayers={MOCK_PLAYERS.length}
-          soldPlayers={soldPlayers.length}
-          unsoldPlayers={unsoldPlayers.length}
-        />
+        {showConfig ? (
+          <SheetsConfig onLoadPlayers={handleLoadPlayers} />
+        ) : (
+          <>
+            <AuctionHeader
+              round={round}
+              totalPlayers={allPlayers.length}
+              soldPlayers={soldPlayers.length}
+              unsoldPlayers={unsoldPlayers.length}
+            />
 
         <div className="grid lg:grid-cols-12 gap-6">
           {/* Player Card - Left (Large) */}
@@ -214,16 +236,18 @@ const Index = () => {
           </div>
         </div>
 
-        {selectedTeamData && (
-          <TeamDetailsDialog
-            open={selectedTeam !== null}
-            onOpenChange={(open) => !open && setSelectedTeam(null)}
-            teamName={selectedTeamData.name}
-            teamColor={selectedTeamData.color}
-            players={getTeamPlayers(selectedTeamData.name)}
-            totalSpent={getTeamTotalSpent(selectedTeamData.name)}
-            remainingPurse={selectedTeamData.purse}
-          />
+            {selectedTeamData && (
+              <TeamDetailsDialog
+                open={selectedTeam !== null}
+                onOpenChange={(open) => !open && setSelectedTeam(null)}
+                teamName={selectedTeamData.name}
+                teamColor={selectedTeamData.color}
+                players={getTeamPlayers(selectedTeamData.name)}
+                totalSpent={getTeamTotalSpent(selectedTeamData.name)}
+                remainingPurse={selectedTeamData.purse}
+              />
+            )}
+          </>
         )}
       </div>
     </div>

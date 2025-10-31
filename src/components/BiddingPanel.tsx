@@ -40,7 +40,7 @@ const BiddingPanel = ({ currentPlayer, teams, onSold, onUnsold, round }: Bidding
     
     // Round 3 allows 0 cr bids
     if (round === 3) {
-      if (!bidAmount || bidValue < 0) {
+      if (bidAmount === "" || bidValue < 0) {
         toast.error("Please enter a valid bid amount (0 or more)");
         return;
       }
@@ -54,10 +54,17 @@ const BiddingPanel = ({ currentPlayer, teams, onSold, onUnsold, round }: Bidding
     const amountInRupees = bidValue * 10000000;
     const team = teams.find(t => t.name === selectedTeam);
     
-    // In round 3, allow teams with 0 purse to bid 0
-    if (round !== 3 && team && amountInRupees > team.purse) {
-      toast.error("Team doesn't have enough purse!");
-      return;
+    // In round 3, allow teams with any purse to bid 0, otherwise check purse
+    if (round === 3) {
+      if (bidValue > 0 && team && amountInRupees > team.purse) {
+        toast.error("Team doesn't have enough purse!");
+        return;
+      }
+    } else {
+      if (team && amountInRupees > team.purse) {
+        toast.error("Team doesn't have enough purse!");
+        return;
+      }
     }
 
     onSold(selectedTeam, amountInRupees);

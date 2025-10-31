@@ -7,13 +7,17 @@ interface TeamCardProps {
   purse: number;
   playerCount: number;
   color: string;
+  onClick?: () => void;
 }
 
-const TeamCard = ({ name, purse, playerCount, color }: TeamCardProps) => {
+const TeamCard = ({ name, purse, playerCount, color, onClick }: TeamCardProps) => {
   const purseInCrores = (purse / 10000000).toFixed(2);
   
   return (
-    <Card className="relative overflow-hidden bg-gradient-card border-border/50 hover:border-primary/50 transition-all duration-300 hover:shadow-glow">
+    <Card 
+      className="relative overflow-hidden bg-gradient-card border-border/50 hover:border-primary/50 transition-all duration-300 hover:shadow-glow cursor-pointer"
+      onClick={onClick}
+    >
       <div 
         className="absolute top-0 left-0 w-full h-1"
         style={{ backgroundColor: color }}

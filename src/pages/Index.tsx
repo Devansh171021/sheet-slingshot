@@ -3,6 +3,7 @@ import TeamCard from "@/components/TeamCard";
 import PlayerCard from "@/components/PlayerCard";
 import BiddingPanel from "@/components/BiddingPanel";
 import AuctionHeader from "@/components/AuctionHeader";
+import TeamDetailsDialog from "@/components/TeamDetailsDialog";
 import { Button } from "@/components/ui/button";
 import { ChevronRight, ChevronLeft } from "lucide-react";
 
@@ -21,39 +22,26 @@ const INITIAL_TEAMS = [
 ];
 
 const MOCK_PLAYERS = [
-  { id: 1, name: "Virat Kohli", category: "Men (Above 14 to Everyone who wants to Play in open)", role: "Batsman", basePrice: 20000000, imageUrl: "" },
-  { id: 2, name: "Jasprit Bumrah", category: "Men (Above 14 to Everyone who wants to Play in open)", role: "Bowler", basePrice: 18000000, imageUrl: "" },
-  { id: 3, name: "Rohit Sharma", category: "Men (Above 14 to Everyone who wants to Play in open)", role: "Batsman", basePrice: 19000000, imageUrl: "" },
-  { id: 4, name: "KL Rahul", category: "Men (Above 14 to Everyone who wants to Play in open)", role: "Wicket Keeper", basePrice: 17000000, imageUrl: "" },
-  { id: 5, name: "Ravindra Jadeja", category: "Men (Above 14 to Everyone who wants to Play in open)", role: "Allrounder", basePrice: 16000000, imageUrl: "" },
-  { id: 6, name: "Mohammed Shami", category: "Men (Above 14 to Everyone who wants to Play in open)", role: "Bowler", basePrice: 15000000, imageUrl: "" },
-  { id: 7, name: "Rishabh Pant", category: "Men (Above 14 to Everyone who wants to Play in open)", role: "Wicket Keeper", basePrice: 14000000, imageUrl: "" },
-  { id: 8, name: "Hardik Pandya", category: "Men (Above 14 to Everyone who wants to Play in open)", role: "Allrounder", basePrice: 15000000, imageUrl: "" },
-  { id: 9, name: "Shubman Gill", category: "Men (Above 14 to Everyone who wants to Play in open)", role: "Batsman", basePrice: 13000000, imageUrl: "" },
-  { id: 10, name: "Yuzvendra Chahal", category: "Men (Above 14 to Everyone who wants to Play in open)", role: "Bowler", basePrice: 12000000, imageUrl: "" },
+  { id: 1, name: "Virat Kohli", category: "Men (Above 14 to Everyone who wants to Play in open)", basePrice: 20000000, imageUrl: "" },
+  { id: 2, name: "Jasprit Bumrah", category: "Men (Above 14 to Everyone who wants to Play in open)", basePrice: 18000000, imageUrl: "" },
+  { id: 3, name: "Rohit Sharma", category: "Men (Above 14 to Everyone who wants to Play in open)", basePrice: 19000000, imageUrl: "" },
+  { id: 4, name: "KL Rahul", category: "Men (Above 14 to Everyone who wants to Play in open)", basePrice: 17000000, imageUrl: "" },
+  { id: 5, name: "Ravindra Jadeja", category: "Men (Above 14 to Everyone who wants to Play in open)", basePrice: 16000000, imageUrl: "" },
+  { id: 6, name: "Mohammed Shami", category: "Men (Above 14 to Everyone who wants to Play in open)", basePrice: 15000000, imageUrl: "" },
+  { id: 7, name: "Rishabh Pant", category: "Men (Above 14 to Everyone who wants to Play in open)", basePrice: 14000000, imageUrl: "" },
+  { id: 8, name: "Hardik Pandya", category: "Men (Above 14 to Everyone who wants to Play in open)", basePrice: 15000000, imageUrl: "" },
+  { id: 9, name: "Shubman Gill", category: "Men (Above 14 to Everyone who wants to Play in open)", basePrice: 13000000, imageUrl: "" },
+  { id: 10, name: "Yuzvendra Chahal", category: "Men (Above 14 to Everyone who wants to Play in open)", basePrice: 12000000, imageUrl: "" },
 ];
 
 const Index = () => {
   const [teams, setTeams] = useState(INITIAL_TEAMS);
-  const [allPlayers, setAllPlayers] = useState(MOCK_PLAYERS);
+  const [players, setPlayers] = useState(MOCK_PLAYERS);
   const [currentPlayerIndex, setCurrentPlayerIndex] = useState(0);
   const [soldPlayers, setSoldPlayers] = useState<any[]>([]);
   const [unsoldPlayers, setUnsoldPlayers] = useState<any[]>([]);
   const [round, setRound] = useState(1);
-  const [currentRole, setCurrentRole] = useState<string>("Batsman");
-
-  const roles = ["Batsman", "Bowler", "Allrounder", "Wicket Keeper"];
-
-  // Get players for current role and round
-  const getPlayersForCurrentRole = () => {
-    if (round === 1) {
-      return allPlayers.filter(p => p.role === currentRole);
-    } else {
-      return unsoldPlayers.filter(p => p.role === currentRole);
-    }
-  };
-
-  const players = getPlayersForCurrentRole();
+  const [selectedTeam, setSelectedTeam] = useState<string | null>(null);
 
   const currentPlayer = players[currentPlayerIndex];
 
@@ -70,7 +58,7 @@ const Index = () => {
     if (currentPlayerIndex < players.length - 1) {
       setCurrentPlayerIndex(currentPlayerIndex + 1);
     } else {
-      handleRoleComplete();
+      handleRoundComplete();
     }
   };
 
@@ -80,26 +68,19 @@ const Index = () => {
     if (currentPlayerIndex < players.length - 1) {
       setCurrentPlayerIndex(currentPlayerIndex + 1);
     } else {
-      handleRoleComplete();
+      handleRoundComplete();
     }
   };
 
-  const handleRoleComplete = () => {
-    const currentRoleIndex = roles.indexOf(currentRole);
-    
-    if (currentRoleIndex < roles.length - 1) {
-      // Move to next role in same round
-      const nextRole = roles[currentRoleIndex + 1];
-      setCurrentRole(nextRole);
+  const handleRoundComplete = () => {
+    if (round === 1 && unsoldPlayers.length > 0) {
+      setPlayers(unsoldPlayers);
+      setUnsoldPlayers([]);
       setCurrentPlayerIndex(0);
-    } else {
-      // All roles complete, move to next round
-      if (round < 3 && unsoldPlayers.length > 0) {
-        setRound(round + 1);
-        setCurrentRole("Batsman");
-        setUnsoldPlayers([]);
-        setCurrentPlayerIndex(0);
-      }
+      setRound(2);
+    } else if (round === 2 && unsoldPlayers.length > 0) {
+      setRound(3);
+      // Lottery logic would go here
     }
   };
 
@@ -115,19 +96,32 @@ const Index = () => {
     }
   };
 
+  const getTeamPlayers = (teamName: string) => {
+    return soldPlayers.filter(player => player.team === teamName);
+  };
+
+  const getTeamTotalSpent = (teamName: string) => {
+    const teamPlayers = getTeamPlayers(teamName);
+    return teamPlayers.reduce((total, player) => total + player.soldPrice, 0);
+  };
+
+  const selectedTeamData = selectedTeam 
+    ? teams.find(t => t.name === selectedTeam)
+    : null;
+
   return (
     <div className="min-h-screen bg-background">
       <div className="container mx-auto px-4 py-8 space-y-8">
         <AuctionHeader
           round={round}
-          totalPlayers={allPlayers.length}
+          totalPlayers={MOCK_PLAYERS.length}
           soldPlayers={soldPlayers.length}
           unsoldPlayers={unsoldPlayers.length}
         />
 
-        <div className="grid lg:grid-cols-3 gap-6">
+        <div className="grid lg:grid-cols-3 gap-8">
           <div className="lg:col-span-2 space-y-6">
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-4">
               <Button
                 variant="outline"
                 size="icon"
@@ -137,7 +131,18 @@ const Index = () => {
               >
                 <ChevronLeft className="w-4 h-4" />
               </Button>
-              <h3 className="text-xl font-bold text-foreground">Current Player - {currentRole}</h3>
+              
+              {currentPlayer && (
+                <div className="flex-1">
+                  <PlayerCard
+                    name={currentPlayer.name}
+                    category={currentPlayer.category}
+                    basePrice={currentPlayer.basePrice}
+                    imageUrl={currentPlayer.imageUrl}
+                  />
+                </div>
+              )}
+
               <Button
                 variant="outline"
                 size="icon"
@@ -148,13 +153,6 @@ const Index = () => {
                 <ChevronRight className="w-4 h-4" />
               </Button>
             </div>
-            
-            <PlayerCard
-              name={currentPlayer?.name || ""}
-              category={currentPlayer?.category || ""}
-              basePrice={currentPlayer?.basePrice || 0}
-              imageUrl={currentPlayer?.imageUrl}
-            />
 
             <BiddingPanel
               currentPlayer={currentPlayer}
@@ -165,7 +163,7 @@ const Index = () => {
           </div>
 
           <div className="space-y-4">
-            <h3 className="text-xl font-bold text-foreground">Teams</h3>
+            <h3 className="text-2xl font-bold text-foreground">Teams</h3>
             <div className="space-y-3 max-h-[800px] overflow-y-auto pr-2">
               {teams.map((team) => (
                 <TeamCard
@@ -174,11 +172,24 @@ const Index = () => {
                   purse={team.purse}
                   playerCount={team.playerCount}
                   color={team.color}
+                  onClick={() => setSelectedTeam(team.name)}
                 />
               ))}
             </div>
           </div>
         </div>
+
+        {selectedTeamData && (
+          <TeamDetailsDialog
+            open={selectedTeam !== null}
+            onOpenChange={(open) => !open && setSelectedTeam(null)}
+            teamName={selectedTeamData.name}
+            teamColor={selectedTeamData.color}
+            players={getTeamPlayers(selectedTeamData.name)}
+            totalSpent={getTeamTotalSpent(selectedTeamData.name)}
+            remainingPurse={selectedTeamData.purse}
+          />
+        )}
       </div>
     </div>
   );

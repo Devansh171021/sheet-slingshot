@@ -84,6 +84,36 @@ const normalizeImageUrl = (url?: string) => {
   }
 };
 
+// Build multiple image candidates and try them in order on error
+const buildImageCandidates = (rawUrl?: string): string[] => {
+  const candidates: string[] = [];
+  if (!rawUrl) return candidates;
+  const u = rawUrl.trim();
+
+  try {
+    const direct = normalizeImageUrl(u);
+    if (direct) candidates.push(direct);
+
+    // If it's a Google Drive URL, also try the thumbnail endpoint
+    let m = u.match(/\/d\/([a-zA-Z0-9_-]+)(?:\/|$)/) || u.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+    if (m && m[1]) {
+      const id = m[1];
+      candidates.push(`https://drive.google.com/thumbnail?id=${id}&sz=w1000`);
+    }
+
+    // Try proxy via images.weserv.nl (helps with CORS/referrer issues)
+    try {
+      const parsed = new URL(u);
+      const noProtocol = `${parsed.host}${parsed.pathname}${parsed.search}`;
+      candidates.push(`https://images.weserv.nl/?url=${encodeURIComponent(noProtocol)}&w=800&h=1066&fit=cover`);
+    } catch {}
+
+    return candidates;
+  } catch {
+    return candidates;
+  }
+};
+
 const Index = () => {
   const [teams, setTeams] = useState(INITIAL_TEAMS);
   const [players, setPlayers] = useState<any[]>([]);
@@ -241,15 +271,26 @@ const Index = () => {
                 <div className="w-full aspect-[3/4] rounded-lg bg-muted/30 flex items-center justify-center overflow-hidden mb-6 border-2 border-border/50">
                   {currentPlayer.imageUrl ? (
                     <img
-                      src={currentPlayer.imageUrl}
+                      src={buildImageCandidates(currentPlayer.imageUrl)[0] || ""}
                       alt={currentPlayer.name}
                       className="w-full h-full object-cover"
                       loading="lazy"
+                      crossOrigin="anonymous"
+                      referrerPolicy="no-referrer"
+                      data-index={0}
                       onError={(e) => {
-                        const el = e.currentTarget as HTMLImageElement;
-                        el.style.display = "none";
-                        const fallback = el.nextElementSibling as HTMLElement;
-                        if (fallback) fallback.classList.remove("hidden");
+                        const el = e.currentTarget as HTMLImageElement & { dataset: { index?: string } };
+                        const list = buildImageCandidates(currentPlayer.imageUrl);
+                        const idx = Number(el.dataset.index || 0);
+                        const next = list[idx + 1];
+                        if (next) {
+                          el.dataset.index = String(idx + 1);
+                          el.src = next;
+                        } else {
+                          el.style.display = "none";
+                          const fallback = el.nextElementSibling as HTMLElement;
+                          if (fallback) fallback.classList.remove("hidden");
+                        }
                       }}
                     />
                   ) : null}
@@ -258,10 +299,15 @@ const Index = () => {
                   </div>
                 </div>
                 
-                {/* Name */}
-                <h2 className="text-3xl font-bold text-foreground mb-4 text-center">
-                  {currentPlayer.name}
-                </h2>
+                {/* Name + Category */}
+                <div className="text-center mb-4">
+                  <h2 className="text-3xl font-bold text-foreground">
+                    {currentPlayer.name}
+                  </h2>
+                  {currentPlayer.role ? (
+                    <p className="text-sm text-muted-foreground mt-1 capitalize">{normalizeRole(currentPlayer.role)}</p>
+                  ) : null}
+                </div>
                 
                 {/* Base Price */}
                 <div className="text-center pt-4 border-t border-border/50">

@@ -8,15 +8,15 @@ import { Button } from "@/components/ui/button";
 import { ChevronRight, ChevronLeft, User } from "lucide-react";
 
 /*
-  Changes made here:
-  - Fetch players from Google Sheets (GViz JSON endpoint) and map columns.
-  - Order players by role: wicketkeeper -> batsman -> allrounder -> bowler.
-  - New three-column layout: left = large player image only, center = auction (bidding + nav), right = team cards.
-  - Kept existing team logic and bidding panel intact to follow repo styling.
+  Changes:
+  - Added normalizeImageUrl to convert Drive/Dropbox preview/share links to direct image URLs.
+  - Use normalizeImageUrl when mapping sheet rows.
+  - Improved <img> onError to replace src with a placeholder instead of hiding the element.
+  - Added referrerPolicy and crossOrigin attributes to image to reduce referrer issues.
 */
 
-const SHEET_ID = "17WNEvsGoeEN04bzFb92Anc3mygKXH9Wtnwi8STZONak"; // your sheet
-const SHEET_GID = "0"; // adjust if your players are on a different tab
+const SHEET_ID = "17WNEvsGoeEN04bzFb92Anc3mygKXH9Wtnwi8STZONak";
+const SHEET_GID = "0";
 
 const INITIAL_TEAMS = [
   { name: "Mumbai Mavericks", purse: 100000000, playerCount: 0, color: "#FF6B35" },
@@ -31,7 +31,33 @@ const INITIAL_TEAMS = [
   { name: "Lucknow Legends", purse: 100000000, playerCount: 0, color: "#FB5607" },
 ];
 
-const roleOrder = ["wicketkeeper", "batsman", "allrounder", "bowler"];
+const roleOrder = ["wicketkeeper", "batsman", "allrounder", "bowler"];  
+
+// Convert common share/preview links to direct image/raw URLs
+const normalizeImageUrl = (url?: string) => {
+  if (!url) return "";
+  const u = url.trim();
+
+  try {
+    // Google Drive file preview: /file/d/FILE_ID/view
+    let m = u.match(/\/d\/([a-zA-Z0-9_-]+)(?:\/|$)/);
+    if (m && m[1]) return `https://drive.google.com/uc?export=download&id=${m[1]}`;
+
+    // Google Drive alternative: open?id=FILE_ID or ?id=FILE_ID
+    m = u.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+    if (m && m[1]) return `https://drive.google.com/uc?export=download&id=${m[1]}`;
+
+    // Dropbox share links: ?dl=0 or ?dl=1 => raw
+    if (u.includes("dropbox.com")) {
+      return u.replace("?dl=0", "?raw=1").replace("?dl=1", "?raw=1");
+    }
+
+    // Google Photos or other preview pages may include =sxxx (size query). Try returning as-is
+    return u;
+  } catch (err) {
+    return url;
+  }
+};
 
 const Index = () => {
   const [teams, setTeams] = useState(INITIAL_TEAMS);
@@ -46,14 +72,13 @@ const Index = () => {
   const currentPlayer = players[currentPlayerIndex] || null;
 
   useEffect(() => {
-    // Fetch players from Google Sheets GViz JSON
     const fetchPlayersFromSheet = async () => {
       try {
         const endpoint = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:json&gid=${SHEET_GID}`;
         const res = await fetch(endpoint);
         const text = await res.text();
-        // GViz returns "/*O_o*/\ngoogle.visualization.Query.setResponse(...);"
-        const jsonStrMatch = text.match(/\(([\s\S]*)\);?$/);
+        const jsonStrMatch = text.match(/\(([
+\s\S]*)\);?$/);
         const json = jsonStrMatch ? JSON.parse(jsonStrMatch[1]) : null;
         if (!json?.table) {
           console.warn("Sheet JSON did not include table. Check that the sheet is public/readable.");
@@ -70,14 +95,13 @@ const Index = () => {
             obj[header] = cell ? cell.v : "";
           });
 
-          // Attempt to guess common header names — adjust if your sheet headers differ
           const name =
             obj["Name"] || obj["Player"] || obj["player_name"] || obj["Full Name"] || obj[cols[0]] || `Player ${idx + 1}`;
           const role =
             obj["Role"] || obj["Position"] || obj["role"] || obj[cols.find((h: string) => /role|position/i.test(h))] || "";
           const basePriceRaw =
             obj["BasePrice"] || obj["Base Price"] || obj["Price"] || obj["base_price"] || obj["basePrice"] || 0;
-          const imageUrl =
+          const imageUrlRaw =
             obj["Image"] || obj["ImageUrl"] || obj["Photo"] || obj["image"] || obj["image_url"] || "";
 
           const basePrice = Number(basePriceRaw) || 0;
@@ -87,12 +111,11 @@ const Index = () => {
             name,
             role,
             basePrice,
-            imageUrl: imageUrl?.toString() || "",
+            imageUrl: normalizeImageUrl(imageUrlRaw?.toString() || ""),
             original: obj,
           };
         });
 
-        // Normalize roles and order them according to your requested sequence
         const normalized = mapped.map((p: any) => ({
           ...p,
           roleNormalized: (p.role || "").toString().toLowerCase().trim(),
@@ -126,7 +149,6 @@ const Index = () => {
       setSoldPlayers([...soldPlayers, { ...currentPlayer, team: teamName, soldPrice: amount }]);
     }
 
-    // move to next player (if any)
     if (currentPlayerIndex < players.length - 1) {
       setCurrentPlayerIndex(currentPlayerIndex + 1);
     } else {
@@ -152,7 +174,6 @@ const Index = () => {
       setRound(2);
     } else if (round === 2 && unsoldPlayers.length > 0) {
       setRound(3);
-      // Lottery / further logic could go here
     }
   };
 
@@ -185,9 +206,7 @@ const Index = () => {
       <div className="container mx-auto px-4 py-8 space-y-8">
         <AuctionHeader round={round} totalPlayers={players.length} soldPlayers={soldPlayers.length} unsoldPlayers={unsoldPlayers.length} />
 
-        {/* Three-column layout: left = big image only, center = auction, right = team cards */}
         <div className="grid lg:grid-cols-3 gap-8">
-          {/* Left: Player picture only (bigger). Hidden fallback icon if no image. */}
           <div>
             <div className="card bg-gradient-card border-border/50 rounded-xl p-6 flex items-center justify-center" style={{ minHeight: 420 }}>
               {currentPlayer?.imageUrl ? (
@@ -195,8 +214,13 @@ const Index = () => {
                   src={currentPlayer.imageUrl}
                   alt={currentPlayer.name}
                   className="w-full h-[60vh] object-contain rounded-lg"
+                  crossOrigin="anonymous"
+                  referrerPolicy="no-referrer"
                   onError={(e) => {
-                    e.currentTarget.style.display = "none";
+                    // replace with placeholder on error
+                    const el = e.currentTarget as HTMLImageElement;
+                    el.onerror = null;
+                    el.src = "https://via.placeholder.com/600x800?text=No+Image";
                   }}
                 />
               ) : (
@@ -207,7 +231,6 @@ const Index = () => {
             </div>
           </div>
 
-          {/* Center: Auction controls / bidding */}
           <div className="space-y-6">
             <div className="flex items-center gap-4">
               <Button variant="outline" size="icon" onClick={handlePrevious} disabled={currentPlayerIndex === 0} className="border-border hover:border-primary">
@@ -215,7 +238,6 @@ const Index = () => {
               </Button>
 
               <div className="flex-1">
-                {/* Keep PlayerCard (small) for reference inside center but we intentionally avoid showing text on left */}
                 {currentPlayer && (
                   <PlayerCard name={currentPlayer.name} category={currentPlayer.role} basePrice={currentPlayer.basePrice} imageUrl={currentPlayer.imageUrl} />
                 )}
@@ -229,7 +251,6 @@ const Index = () => {
             <BiddingPanel currentPlayer={currentPlayer} teams={teams} onSold={handleSold} onUnsold={handleUnsold} />
           </div>
 
-          {/* Right: Team list / quick details */}
           <div className="space-y-4">
             {teams.map((team) => (
               <div key={team.name} onClick={() => { setSelectedTeam(team.name); openTeamDialog(); }}>

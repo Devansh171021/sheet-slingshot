@@ -36,35 +36,17 @@ const BiddingPanel = ({ currentPlayer, teams, onSold, onUnsold, round }: Bidding
       return;
     }
     
-    const bidValue = parseFloat(bidAmount);
-    
-    // Round 3 allows 0 cr bids
-    if (round === 3) {
-      if (bidAmount === "" || bidValue < 0) {
-        toast.error("Please enter a valid bid amount (0 or more)");
-        return;
-      }
-    } else {
-      if (!bidAmount || bidValue <= 0) {
-        toast.error("Please enter a valid bid amount");
-        return;
-      }
+    if (!bidAmount || parseFloat(bidAmount) <= 0) {
+      toast.error("Please enter a valid bid amount");
+      return;
     }
 
-    const amountInRupees = bidValue * 10000000;
+    const amountInRupees = parseFloat(bidAmount) * 10000000;
     const team = teams.find(t => t.name === selectedTeam);
     
-    // In round 3, allow teams with any purse to bid 0, otherwise check purse
-    if (round === 3) {
-      if (bidValue > 0 && team && amountInRupees > team.purse) {
-        toast.error("Team doesn't have enough purse!");
-        return;
-      }
-    } else {
-      if (team && amountInRupees > team.purse) {
-        toast.error("Team doesn't have enough purse!");
-        return;
-      }
+    if (team && amountInRupees > team.purse) {
+      toast.error("Team doesn't have enough purse!");
+      return;
     }
 
     onSold(selectedTeam, amountInRupees);
@@ -109,15 +91,13 @@ const BiddingPanel = ({ currentPlayer, teams, onSold, onUnsold, round }: Bidding
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="amount">
-              Bid Amount (in Crores) {round === 3 && <span className="text-accent text-sm">(0 allowed in Round 3)</span>}
-            </Label>
+            <Label htmlFor="amount">Bid Amount (in Crores)</Label>
             <Input
               id="amount"
               type="number"
               step="0.01"
-              min={round === 3 ? "0" : "0.01"}
-              placeholder={round === 3 ? "Enter amount (0 or more)" : "Enter amount"}
+              min="0.01"
+              placeholder="Enter amount"
               value={bidAmount}
               onChange={(e) => setBidAmount(e.target.value)}
               className="bg-input border-border text-foreground"

@@ -3,8 +3,6 @@ import TeamCard from "@/components/TeamCard";
 import PlayerCard from "@/components/PlayerCard";
 import BiddingPanel from "@/components/BiddingPanel";
 import AuctionHeader from "@/components/AuctionHeader";
-import TeamDetailsDialog from "@/components/TeamDetailsDialog";
-import SheetsConfig from "@/components/SheetsConfig";
 import { Button } from "@/components/ui/button";
 import { ChevronRight, ChevronLeft } from "lucide-react";
 
@@ -38,38 +36,24 @@ const MOCK_PLAYERS = [
 const Index = () => {
   const [teams, setTeams] = useState(INITIAL_TEAMS);
   const [allPlayers, setAllPlayers] = useState(MOCK_PLAYERS);
-  const [players, setPlayers] = useState<any[]>([]);
   const [currentPlayerIndex, setCurrentPlayerIndex] = useState(0);
   const [soldPlayers, setSoldPlayers] = useState<any[]>([]);
   const [unsoldPlayers, setUnsoldPlayers] = useState<any[]>([]);
   const [round, setRound] = useState(1);
   const [currentRole, setCurrentRole] = useState<string>("Batsman");
-  const [selectedTeam, setSelectedTeam] = useState<string | null>(null);
-  const [showConfig, setShowConfig] = useState(true);
 
   const roles = ["Batsman", "Bowler", "Allrounder", "Wicket Keeper"];
 
-  // Initialize players by role for round 1
-  useState(() => {
-    if (allPlayers.length > 0) {
-      const batsmanPlayers = allPlayers.filter(p => p.role === "Batsman");
-      setPlayers(batsmanPlayers);
-      setShowConfig(false);
+  // Get players for current role and round
+  const getPlayersForCurrentRole = () => {
+    if (round === 1) {
+      return allPlayers.filter(p => p.role === currentRole);
+    } else {
+      return unsoldPlayers.filter(p => p.role === currentRole);
     }
-  });
-
-  const handleLoadPlayers = (loadedPlayers: any[]) => {
-    setAllPlayers(loadedPlayers);
-    const batsmanPlayers = loadedPlayers.filter(p => p.role === "Batsman");
-    setPlayers(batsmanPlayers);
-    setShowConfig(false);
-    setCurrentPlayerIndex(0);
-    setSoldPlayers([]);
-    setUnsoldPlayers([]);
-    setRound(1);
-    setCurrentRole("Batsman");
-    setTeams(INITIAL_TEAMS);
   };
+
+  const players = getPlayersForCurrentRole();
 
   const currentPlayer = players[currentPlayerIndex];
 
@@ -107,25 +91,12 @@ const Index = () => {
       // Move to next role in same round
       const nextRole = roles[currentRoleIndex + 1];
       setCurrentRole(nextRole);
-      const nextRolePlayers = round === 1 
-        ? allPlayers.filter(p => p.role === nextRole)
-        : unsoldPlayers.filter(p => p.role === nextRole);
-      setPlayers(nextRolePlayers);
       setCurrentPlayerIndex(0);
     } else {
       // All roles complete, move to next round
-      if (round === 1 && unsoldPlayers.length > 0) {
-        setRound(2);
+      if (round < 3 && unsoldPlayers.length > 0) {
+        setRound(round + 1);
         setCurrentRole("Batsman");
-        const batsmanUnsold = unsoldPlayers.filter(p => p.role === "Batsman");
-        setPlayers(batsmanUnsold);
-        setUnsoldPlayers([]);
-        setCurrentPlayerIndex(0);
-      } else if (round === 2 && unsoldPlayers.length > 0) {
-        setRound(3);
-        setCurrentRole("Batsman");
-        const batsmanUnsold = unsoldPlayers.filter(p => p.role === "Batsman");
-        setPlayers(batsmanUnsold);
         setUnsoldPlayers([]);
         setCurrentPlayerIndex(0);
       }
@@ -144,36 +115,18 @@ const Index = () => {
     }
   };
 
-  const getTeamPlayers = (teamName: string) => {
-    return soldPlayers.filter(player => player.team === teamName);
-  };
-
-  const getTeamTotalSpent = (teamName: string) => {
-    const teamPlayers = getTeamPlayers(teamName);
-    return teamPlayers.reduce((total, player) => total + player.soldPrice, 0);
-  };
-
-  const selectedTeamData = selectedTeam 
-    ? teams.find(t => t.name === selectedTeam)
-    : null;
-
   return (
     <div className="min-h-screen bg-background">
       <div className="container mx-auto px-4 py-8 space-y-8">
-        {showConfig ? (
-          <SheetsConfig onLoadPlayers={handleLoadPlayers} />
-        ) : (
-          <>
-            <AuctionHeader
-              round={round}
-              totalPlayers={allPlayers.length}
-              soldPlayers={soldPlayers.length}
-              unsoldPlayers={unsoldPlayers.length}
-            />
+        <AuctionHeader
+          round={round}
+          totalPlayers={allPlayers.length}
+          soldPlayers={soldPlayers.length}
+          unsoldPlayers={unsoldPlayers.length}
+        />
 
-        <div className="grid lg:grid-cols-12 gap-6">
-          {/* Player Card - Left (Large) */}
-          <div className="lg:col-span-4 space-y-4">
+        <div className="grid lg:grid-cols-3 gap-6">
+          <div className="lg:col-span-2 space-y-6">
             <div className="flex items-center gap-2">
               <Button
                 variant="outline"
@@ -184,7 +137,7 @@ const Index = () => {
               >
                 <ChevronLeft className="w-4 h-4" />
               </Button>
-              <h3 className="text-xl font-bold text-foreground">Current Player</h3>
+              <h3 className="text-xl font-bold text-foreground">Current Player - {currentRole}</h3>
               <Button
                 variant="outline"
                 size="icon"
@@ -196,30 +149,22 @@ const Index = () => {
               </Button>
             </div>
             
-            {currentPlayer && (
-              <PlayerCard
-                name={currentPlayer.name}
-                category={currentPlayer.category}
-                basePrice={currentPlayer.basePrice}
-                imageUrl={currentPlayer.imageUrl}
-              />
-            )}
-          </div>
+            <PlayerCard
+              name={currentPlayer?.name || ""}
+              category={currentPlayer?.category || ""}
+              basePrice={currentPlayer?.basePrice || 0}
+              imageUrl={currentPlayer?.imageUrl}
+            />
 
-          {/* Bidding Panel - Middle */}
-          <div className="lg:col-span-4">
-            <h3 className="text-xl font-bold text-foreground mb-4">Auction Controls</h3>
             <BiddingPanel
               currentPlayer={currentPlayer}
               teams={teams}
               onSold={handleSold}
               onUnsold={handleUnsold}
-              round={round}
             />
           </div>
 
-          {/* Teams - Right */}
-          <div className="lg:col-span-4 space-y-4">
+          <div className="space-y-4">
             <h3 className="text-xl font-bold text-foreground">Teams</h3>
             <div className="space-y-3 max-h-[800px] overflow-y-auto pr-2">
               {teams.map((team) => (
@@ -229,26 +174,11 @@ const Index = () => {
                   purse={team.purse}
                   playerCount={team.playerCount}
                   color={team.color}
-                  onClick={() => setSelectedTeam(team.name)}
                 />
               ))}
             </div>
           </div>
         </div>
-
-            {selectedTeamData && (
-              <TeamDetailsDialog
-                open={selectedTeam !== null}
-                onOpenChange={(open) => !open && setSelectedTeam(null)}
-                teamName={selectedTeamData.name}
-                teamColor={selectedTeamData.color}
-                players={getTeamPlayers(selectedTeamData.name)}
-                totalSpent={getTeamTotalSpent(selectedTeamData.name)}
-                remainingPurse={selectedTeamData.purse}
-              />
-            )}
-          </>
-        )}
       </div>
     </div>
   );

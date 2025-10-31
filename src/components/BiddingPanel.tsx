@@ -23,10 +23,9 @@ interface BiddingPanelProps {
   teams: Array<{ name: string; purse: number }>;
   onSold: (teamName: string, amount: number) => void;
   onUnsold: () => void;
-  round: number;
 }
 
-const BiddingPanel = ({ currentPlayer, teams, onSold, onUnsold, round }: BiddingPanelProps) => {
+const BiddingPanel = ({ currentPlayer, teams, onSold, onUnsold }: BiddingPanelProps) => {
   const [selectedTeam, setSelectedTeam] = useState<string>("");
   const [bidAmount, setBidAmount] = useState<string>("");
 

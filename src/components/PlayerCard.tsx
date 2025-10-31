@@ -23,11 +23,10 @@ const PlayerCard = ({ name, category, basePrice, imageUrl, status = "available" 
   };
 
   return (
-    <Card className="bg-gradient-card border-border/50 shadow-card hover:shadow-glow transition-shadow h-full">
-      <div className="p-6 space-y-6">
-        {/* Large Player Image */}
-        <div className="flex justify-center">
-          <div className="w-64 h-64 rounded-2xl bg-muted flex items-center justify-center overflow-hidden border-4 border-primary/30 shadow-glow">
+    <Card className="bg-gradient-card border-border/50 shadow-card hover:shadow-glow transition-shadow">
+      <div className="p-6">
+        <div className="flex items-start gap-6">
+          <div className="w-32 h-32 rounded-xl bg-muted flex items-center justify-center overflow-hidden flex-shrink-0">
             {imageUrl ? (
               <img 
                 src={imageUrl} 
@@ -39,30 +38,27 @@ const PlayerCard = ({ name, category, basePrice, imageUrl, status = "available" 
                 }}
               />
             ) : null}
-            <User className={`w-32 h-32 text-muted-foreground ${imageUrl ? 'hidden' : ''}`} />
+            <User className={`w-16 h-16 text-muted-foreground ${imageUrl ? 'hidden' : ''}`} />
           </div>
-        </div>
-
-        {/* Player Info */}
-        <div className="text-center space-y-3">
-          {status !== "available" && (
-            <div className="flex justify-center">
+          
+          <div className="flex-1 space-y-3">
+            {status !== "available" && (
               <Badge className={getStatusColor()}>
                 {status.toUpperCase()}
               </Badge>
+            )}
+            
+            <div>
+              <h3 className="text-2xl font-bold text-foreground">{name}</h3>
+              <p className="text-muted-foreground mt-1">{category}</p>
             </div>
-          )}
-          
-          <div>
-            <h3 className="text-3xl font-bold text-foreground">{name}</h3>
-            <p className="text-muted-foreground mt-1">{category}</p>
-          </div>
-          
-          <div className="pt-4 border-t border-border">
-            <p className="text-2xl font-bold text-accent">
-              ₹{(basePrice / 10000000).toFixed(2)} Cr
-            </p>
-            <p className="text-sm text-muted-foreground">Base Price</p>
+            
+            <div className="pt-3 border-t border-border">
+              <p className="text-3xl font-bold text-accent">
+                ₹{(basePrice / 10000000).toFixed(2)} Cr
+              </p>
+              <p className="text-sm text-muted-foreground">Base Price</p>
+            </div>
           </div>
         </div>
       </div>

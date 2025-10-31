@@ -1,3 +1,4 @@
+// src/components/BiddingPanel.tsx
 import { useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -23,9 +24,10 @@ interface BiddingPanelProps {
   teams: Array<{ name: string; purse: number }>;
   onSold: (teamName: string, amount: number) => void;
   onUnsold: () => void;
+  allowZeroPurchase?: boolean;
 }
 
-const BiddingPanel = ({ currentPlayer, teams, onSold, onUnsold }: BiddingPanelProps) => {
+const BiddingPanel = ({ currentPlayer, teams, onSold, onUnsold, allowZeroPurchase = false }: BiddingPanelProps) => {
   const [selectedTeam, setSelectedTeam] = useState<string>("");
   const [bidAmount, setBidAmount] = useState<string>("");
 
@@ -34,14 +36,18 @@ const BiddingPanel = ({ currentPlayer, teams, onSold, onUnsold }: BiddingPanelPr
       toast.error("Please select a team");
       return;
     }
-    if (!bidAmount || parseFloat(bidAmount) <= 0) {
+
+    const amountVal = bidAmount ? parseFloat(bidAmount) : 0;
+
+    // If zero purchases are not allowed, require > 0
+    if (!allowZeroPurchase && (!bidAmount || amountVal <= 0)) {
       toast.error("Please enter a valid bid amount");
       return;
     }
 
-    const amountInRupees = parseFloat(bidAmount) * 10000000;
+    const amountInRupees = amountVal * 10000000;
     const team = teams.find(t => t.name === selectedTeam);
-    
+
     if (team && amountInRupees > team.purse) {
       toast.error("Team doesn't have enough purse!");
       return;
@@ -75,8 +81,8 @@ const BiddingPanel = ({ currentPlayer, teams, onSold, onUnsold }: BiddingPanelPr
           <div className="flex justify-center">
             <div className="w-32 h-32 rounded-full bg-muted flex items-center justify-center overflow-hidden border-4 border-primary/30 shadow-glow">
               {currentPlayer.imageUrl ? (
-                <img 
-                  src={currentPlayer.imageUrl} 
+                <img
+                  src={currentPlayer.imageUrl}
                   alt={currentPlayer.name}
                   className="w-full h-full object-cover"
                   onError={(e) => {
@@ -121,7 +127,7 @@ const BiddingPanel = ({ currentPlayer, teams, onSold, onUnsold }: BiddingPanelPr
               type="number"
               step="0.01"
               min="0"
-              placeholder="Enter amount"
+              placeholder={allowZeroPurchase ? "Enter amount (0 allowed)" : "Enter amount (>0)"}
               value={bidAmount}
               onChange={(e) => setBidAmount(e.target.value)}
               className="bg-input border-border text-foreground"

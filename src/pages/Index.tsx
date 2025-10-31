@@ -33,6 +33,20 @@ const INITIAL_TEAMS = [
 
 const roleOrder = ["wicketkeeper", "batsman", "allrounder", "bowler"];
 
+// Normalize role to standard format for sorting
+const normalizeRole = (role?: string): string => {
+  if (!role) return "";
+  const r = role.toString().toLowerCase().trim();
+  
+  // Handle various role formats
+  if (r.includes("wicket") || r.includes("wk") || r === "w") return "wicketkeeper";
+  if (r.includes("bat") || r === "b") return "batsman";
+  if (r.includes("all") || r.includes("round") || r === "ar") return "allrounder";
+  if (r.includes("bowl") || r === "bw") return "bowler";
+  
+  return r;
+};
+
 // Convert common share/preview links to direct image/raw URLs
 const normalizeImageUrl = (url?: string) => {
   if (!url) return "";
@@ -41,18 +55,29 @@ const normalizeImageUrl = (url?: string) => {
   try {
     // Google Drive file preview: /file/d/FILE_ID/view
     let m = u.match(/\/d\/([a-zA-Z0-9_-]+)(?:\/|$)/);
-    if (m && m[1]) return `https://drive.google.com/uc?export=download&id=${m[1]}`;
+    if (m && m[1]) return `https://drive.google.com/uc?export=view&id=${m[1]}`;
+
+    // Google Drive sharing links with view?usp=sharing
+    m = u.match(/\/d\/([a-zA-Z0-9_-]+)/);
+    if (m && m[1] && u.includes("drive.google.com")) {
+      return `https://drive.google.com/uc?export=view&id=${m[1]}`;
+    }
 
     // Google Drive alternative: open?id=FILE_ID or ?id=FILE_ID
     m = u.match(/[?&]id=([a-zA-Z0-9_-]+)/);
-    if (m && m[1]) return `https://drive.google.com/uc?export=download&id=${m[1]}`;
+    if (m && m[1]) return `https://drive.google.com/uc?export=view&id=${m[1]}`;
 
     // Dropbox share links: ?dl=0 or ?dl=1 => raw
     if (u.includes("dropbox.com")) {
       return u.replace("?dl=0", "?raw=1").replace("?dl=1", "?raw=1");
     }
 
-    // Google Photos or other preview pages may include =sxxx (size query). Try returning as-is
+    // Google Photos: remove size parameter and use direct link
+    if (u.includes("googleusercontent.com") || u.includes("ggpht.com")) {
+      return u.split("=")[0] + "=s800"; // Set consistent size
+    }
+
+    // Return as-is if already a direct image URL
     return u;
   } catch (err) {
     return url;
@@ -117,7 +142,7 @@ const Index = () => {
 
         const normalized = mapped.map((p: any) => ({
           ...p,
-          roleNormalized: (p.role || "").toString().toLowerCase().trim(),
+          roleNormalized: normalizeRole(p.role),
         }));
 
         normalized.sort((a: any, b: any) => {
@@ -125,6 +150,8 @@ const Index = () => {
           const ib = roleOrder.indexOf(b.roleNormalized);
           const va = ia === -1 ? Number.MAX_SAFE_INTEGER : ia;
           const vb = ib === -1 ? Number.MAX_SAFE_INTEGER : ib;
+          // If same role, maintain original order
+          if (va === vb) return 0;
           return va - vb;
         });
 
@@ -206,47 +233,74 @@ const Index = () => {
         <AuctionHeader round={round} totalPlayers={players.length} soldPlayers={soldPlayers.length} unsoldPlayers={unsoldPlayers.length} />
 
         <div className="grid lg:grid-cols-3 gap-8">
-          <div>
-            <div className="card bg-gradient-card border-border/50 rounded-xl p-6 flex items-center justify-center" style={{ minHeight: 420 }}>
-              {currentPlayer?.imageUrl ? (
-                <img
-                  src={currentPlayer.imageUrl}
-                  alt={currentPlayer.name}
-                  className="w-full h-[60vh] object-contain rounded-lg"
-                  crossOrigin="anonymous"
-                  referrerPolicy="no-referrer"
-                  onError={(e) => {
-                    // replace with placeholder on error
-                    const el = e.currentTarget as HTMLImageElement;
-                    el.onerror = null;
-                    el.src = "https://via.placeholder.com/600x800?text=No+Image";
-                  }}
-                />
-              ) : (
-                <div className="flex items-center justify-center w-full h-[60vh]">
-                  <User className="w-40 h-40 text-muted-foreground" />
+          {/* Left Side - Single Clean Player Card */}
+          <div className="flex flex-col gap-6">
+            {currentPlayer && (
+              <div className="bg-gradient-card border border-border/50 rounded-xl p-8 shadow-card">
+                {/* Photo */}
+                <div className="w-full aspect-[3/4] rounded-lg bg-muted/30 flex items-center justify-center overflow-hidden mb-6 border-2 border-border/50">
+                  {currentPlayer.imageUrl ? (
+                    <img
+                      src={currentPlayer.imageUrl}
+                      alt={currentPlayer.name}
+                      className="w-full h-full object-cover"
+                      loading="lazy"
+                      onError={(e) => {
+                        const el = e.currentTarget as HTMLImageElement;
+                        el.style.display = "none";
+                        const fallback = el.nextElementSibling as HTMLElement;
+                        if (fallback) fallback.classList.remove("hidden");
+                      }}
+                    />
+                  ) : null}
+                  <div className={`w-full h-full flex items-center justify-center ${currentPlayer.imageUrl ? "hidden" : ""}`}>
+                    <User className="w-24 h-24 text-muted-foreground" />
+                  </div>
                 </div>
-              )}
+                
+                {/* Name */}
+                <h2 className="text-3xl font-bold text-foreground mb-4 text-center">
+                  {currentPlayer.name}
+                </h2>
+                
+                {/* Base Price */}
+                <div className="text-center pt-4 border-t border-border/50">
+                  <p className="text-sm text-muted-foreground mb-2">Base Price</p>
+                  <p className="text-4xl font-bold bg-gradient-primary bg-clip-text text-transparent">
+                    ₹{(currentPlayer.basePrice / 10000000).toFixed(2)}Cr
+                  </p>
+                </div>
+              </div>
+            )}
+            
+            {/* Navigation Buttons */}
+            <div className="flex items-center justify-center gap-4">
+              <Button 
+                variant="outline" 
+                size="icon" 
+                onClick={handlePrevious} 
+                disabled={currentPlayerIndex === 0} 
+                className="border-border hover:border-primary h-12 w-12"
+              >
+                <ChevronLeft className="w-5 h-5" />
+              </Button>
+              <span className="text-sm text-muted-foreground">
+                {currentPlayerIndex + 1} / {players.length}
+              </span>
+              <Button 
+                variant="outline" 
+                size="icon" 
+                onClick={handleNext} 
+                disabled={currentPlayerIndex === players.length - 1} 
+                className="border-border hover:border-primary h-12 w-12"
+              >
+                <ChevronRight className="w-5 h-5" />
+              </Button>
             </div>
           </div>
 
+          {/* Middle - Bidding Panel */}
           <div className="space-y-6">
-            <div className="flex items-center gap-4">
-              <Button variant="outline" size="icon" onClick={handlePrevious} disabled={currentPlayerIndex === 0} className="border-border hover:border-primary">
-                <ChevronLeft className="w-4 h-4" />
-              </Button>
-
-              <div className="flex-1">
-                {currentPlayer && (
-                  <PlayerCard name={currentPlayer.name} category={currentPlayer.role} basePrice={currentPlayer.basePrice} imageUrl={currentPlayer.imageUrl} />
-                )}
-              </div>
-
-              <Button variant="outline" size="icon" onClick={handleNext} disabled={currentPlayerIndex === players.length - 1} className="border-border hover:border-primary">
-                <ChevronRight className="w-4 h-4" />
-              </Button>
-            </div>
-
             <BiddingPanel currentPlayer={currentPlayer} teams={teams} onSold={handleSold} onUnsold={handleUnsold} />
           </div>
 
@@ -260,11 +314,13 @@ const Index = () => {
         </div>
 
         <TeamDetailsDialog
-          isOpen={isTeamDialogOpen}
-          onClose={closeTeamDialog}
-          teamName={selectedTeam}
-          players={selectedTeam ? getTeamPlayers(selectedTeam) : []}
+          open={isTeamDialogOpen}
+          onOpenChange={setIsTeamDialogOpen}
+          teamName={selectedTeam || ""}
+          teamColor={teams.find((t) => t.name === selectedTeam)?.color || "#999999"}
+          players={selectedTeam ? getTeamPlayers(selectedTeam).map((p: any) => ({ ...p, category: p.role })) : []}
           totalSpent={selectedTeam ? getTeamTotalSpent(selectedTeam) : 0}
+          remainingPurse={teams.find((t) => t.name === selectedTeam)?.purse || 0}
         />
       </div>
     </div>

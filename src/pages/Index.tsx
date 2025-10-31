@@ -71,42 +71,63 @@ const Index = () => {
 
   const currentPlayer = players[currentPlayerIndex];
 
-  const handleSold = (teamName: string, amount: number) => {
-    // amount is in rupees (same units used elsewhere)
-    const updatedTeams = teams.map((team) =>
-      team.name === teamName ? { ...team, purse: team.purse - amount, playerCount: team.playerCount + 1 } : team
-    );
-    setTeams(updatedTeams);
+  // Replace the existing handleSold, handleUnsold and handleRoundComplete with the following:
 
-    setSoldPlayers((prev) => [...prev, { ...currentPlayer, team: teamName, soldPrice: amount }]);
+const handleSold = (teamName: string, amount: number) => {
+  // update teams using functional updater to avoid stale state
+  setTeams(prevTeams =>
+    prevTeams.map(team =>
+      team.name === teamName
+        ? { ...team, purse: team.purse - amount, playerCount: team.playerCount + 1 }
+        : team
+    )
+  );
 
-    // move to next player or finish round
-    if (currentPlayerIndex < players.length - 1) {
-      setCurrentPlayerIndex(currentPlayerIndex + 1);
-    } else {
-      handleRoundComplete();
-    }
-  };
+  setSoldPlayers(prev => [...prev, { ...currentPlayer, team: teamName, soldPrice: amount }]);
 
-  const handleUnsold = () => {
-    setUnsoldPlayers((prev) => [...prev, currentPlayer]);
+  if (currentPlayerIndex < players.length - 1) {
+    setCurrentPlayerIndex(ci => ci + 1);
+  } else {
+    // no unsold change here — call round complete using current unsoldPlayers
+    handleRoundComplete();
+  }
+};
 
-    if (currentPlayerIndex < players.length - 1) {
-      setCurrentPlayerIndex(currentPlayerIndex + 1);
-    } else {
-      handleRoundComplete();
-    }
-  };
+const handleUnsold = () => {
+  // build the new unsold array first (so we can rely on its contents immediately)
+  const newUnsold = [...unsoldPlayers, currentPlayer];
+  // set it
+  setUnsoldPlayers(newUnsold);
 
-  const handleRoundComplete = () => {
-    if (!isFinalZeroRound) {
-      // move to next role; if this was the last role, this sets roundIndex to ROLE_ORDER.length and triggers final round via useEffect
-      setRoundIndex((ri) => ri + 1);
-    } else {
-      // final round completed — keep final state. You could change behavior here (e.g. show summary or restart).
-    }
-  };
+  if (currentPlayerIndex < players.length - 1) {
+    setCurrentPlayerIndex(ci => ci + 1);
+  } else {
+    // pass the latest unsold list into round-complete logic so it doesn't read stale state
+    handleRoundComplete(newUnsold);
+  }
+};
 
+/**
+ * Updated to accept an optional latestUnsold array so callers can pass in the newest unsold
+ * (avoids relying on unsoldPlayers immediately after setUnsoldPlayers)
+ */
+const handleRoundComplete = (latestUnsold?: any[]) => {
+  const unsoldToCheck = latestUnsold ?? unsoldPlayers;
+
+  if (round === 1 && unsoldToCheck.length > 0) {
+    setPlayers(unsoldToCheck);
+    setUnsoldPlayers([]);
+    setCurrentPlayerIndex(0);
+    setRound(2);
+  } else if (round === 2 && unsoldToCheck.length > 0) {
+    setRound(3);
+    // Lottery logic would go here
+  } else {
+    // if no unsold players, still advance round if needed
+    if (round === 1) setRound(2);
+    else if (round === 2) setRound(3);
+  }
+};
   const handleNext = () => {
     if (currentPlayerIndex < players.length - 1) setCurrentPlayerIndex(currentPlayerIndex + 1);
   };

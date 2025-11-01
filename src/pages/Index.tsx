@@ -481,7 +481,7 @@ const Index = () => {
                       }}
                     />
                   ) : (
-                    <div className="w-full h-40 flex flex-col items-center justify-center">
+                    <div className="w-full h-30 flex flex-col items-center justify-center">
                       <User className="w-24 h-22 text-muted-foreground mb-2" />
                       <p className="text-xs text-muted-foreground text-center px-4">
                         No image found
@@ -492,11 +492,11 @@ const Index = () => {
                 
                 {/* Name + Category */}
                 <div className="text-center mb-4">
-                  <h2 className="text-2.5xl font-bold text-foreground mb-2">
+                  <h2 className="text-3xl font-bold text-foreground mb-2">
                     {currentPlayer.name}
                   </h2>
                   {currentPlayer.role ? (
-                    <div className="inline-block px-4 py-1.5 bg-primary/10 text-primary rounded-full border border-primary/20">
+                    <div className="inline-block px-3 py-1.5 bg-primary/10 text-primary rounded-full border border-primary/20">
                       <span className="text-sm font-semibold capitalize">{normalizeRole(currentPlayer.role)}</span>
                     </div>
                   ) : null}
@@ -505,7 +505,7 @@ const Index = () => {
                 {/* Base Price */}
                 <div className="text-center pt-3 border-t border-border/50">
                   <p className="text-sm text-muted-foreground mb-2">Base Price</p>
-                  <p className="text-3xl font-bold bg-gradient-primary bg-clip-text text-transparent">
+                  <p className="text-2xl font-bold bg-gradient-primary bg-clip-text text-transparent">
                     {(currentPlayer.basePrice || 500).toLocaleString()} Points
                   </p>
                 </div>

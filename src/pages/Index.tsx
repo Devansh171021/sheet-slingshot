@@ -419,6 +419,7 @@ const Index = () => {
 
   return (
     <div className="bg-background">
+     {/* The overall page height will now collapse to fit the content exactly. */}
       <div className="container mx-auto px-1 py-3 space-y-3">
         <AuctionHeader round={round} totalPlayers={players.length} soldPlayers={soldPlayers.length} unsoldPlayers={unsoldPlayers.length} />
         

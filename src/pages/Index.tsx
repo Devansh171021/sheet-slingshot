@@ -5,7 +5,7 @@ import BiddingPanel from "@/components/BiddingPanel";
 import AuctionHeader from "@/components/AuctionHeader";
 import TeamDetailsDialog from "@/components/TeamDetailsDialog";
 import { Button } from "@/components/ui/button";
-import { ChevronRight, ChevronLeft, User } from "lucide-react";
+import { ChevronRight, ChevronLeft, User, Download, Trash2 } from "lucide-react";
 
 /*
   Changes:
@@ -18,15 +18,18 @@ import { ChevronRight, ChevronLeft, User } from "lucide-react";
 const SHEET_ID = "17WNEvsGoeEN04bzFb92Anc3mygKXH9Wtnwi8STZONak";
 const SHEET_GID = "0";
 
+// Local storage key for saving auction data
+const STORAGE_KEY = "auction_data";
+
 const INITIAL_TEAMS = [
-  { name: "Dark Knights", purse: 100000000, playerCount: 0, color: "#1a1a1a" },
-  { name: "Giant Slayers", purse: 100000000, playerCount: 0, color: "#FF6B35" },
-  { name: "Desi Boyz", purse: 100000000, playerCount: 0, color: "#FFD60A" },
-  { name: "Warriors", purse: 100000000, playerCount: 0, color: "#004E89" },
-  { name: "Mighty Bulls", purse: 100000000, playerCount: 0, color: "#FF0054" },
-  { name: "Ninja X", purse: 100000000, playerCount: 0, color: "#7209B7" },
-  { name: "Red Dragons", purse: 100000000, playerCount: 0, color: "#DC2626" },
-  { name: "Thunderwolves", purse: 100000000, playerCount: 0, color: "#3B82F6" },
+  { name: "Dark Knights", purse: 50000, playerCount: 0, color: "#1a1a1a", captain: "Shourya Shikhar Singh", mentor: "Shib Pattnayak" },
+  { name: "Giant Slayers", purse: 50000, playerCount: 0, color: "#FF6B35", captain: "SIDDHARTHA GHOSH", mentor: "SAMARESH GAYAN" },
+  { name: "Desi Boyz", purse: 50000, playerCount: 0, color: "#FFD60A", captain: "AMIT SAHA", mentor: "Pankaj kumar" },
+  { name: "Warriors", purse: 50000, playerCount: 0, color: "#004E89", captain: "Argha Chatterjee", mentor: "Santanu Ghosh" },
+  { name: "Mighty Bulls", purse: 50000, playerCount: 0, color: "#FF0054", captain: "Hrishikesh Mukherjee", mentor: "Pankaj kumar" },
+  { name: "Ninja X", purse: 50000, playerCount: 0, color: "#7209B7", captain: "Surya", mentor: "Gaurav Singh" },
+  { name: "Red Dragons", purse: 50000, playerCount: 0, color: "#DC2626", captain: "Krishnendu Hazra", mentor: "souvik roy" },
+  { name: "Thunderwolves", purse: 50000, playerCount: 0, color: "#3B82F6", captain: "Abir Roy", mentor: "Amit Mishra" },
 ];
 
 const roleOrder = ["wicketkeeper", "batsman", "allrounder", "bowler"];
@@ -195,7 +198,7 @@ const Index = () => {
           const imageUrlRaw =
             obj["Image"] || obj["ImageUrl"] || obj["Photo"] || obj["image"] || obj["image_url"] || "";
 
-          const basePrice = Number(basePriceRaw) || 0;
+          const basePrice = Number(basePriceRaw) || 500; // Default to 500 points if not specified
 
           return {
             id: `sheet-${idx}`,
@@ -204,6 +207,8 @@ const Index = () => {
             basePrice,
             imageUrl: normalizeImageUrl(imageUrlRaw?.toString() || ""),
             original: obj,
+            rowIndex: idx + 2, // +2 because: +1 for header row, +1 for 0-based to 1-based
+            originalRowIndex: idx, // Keep track of original position
           };
         });
 
@@ -232,14 +237,117 @@ const Index = () => {
     fetchPlayersFromSheet();
   }, []);
 
-  const handleSold = (teamName: string, amount: number) => {
+  // Function to save data to local storage
+  const saveToLocalStorage = (player: any, status: "sold" | "unsold", teamName?: string, amount?: number) => {
+    try {
+      const transaction = {
+        id: `${Date.now()}-${Math.random()}`,
+        playerName: player.name,
+        playerRole: player.role,
+        basePrice: player.basePrice,
+        status: status,
+        team: teamName || "",
+        amount: amount || 0,
+        round: round,
+        timestamp: new Date().toISOString(),
+        date: new Date().toLocaleString(),
+      };
+
+      // Get existing data
+      const existingData = localStorage.getItem(STORAGE_KEY);
+      const transactions = existingData ? JSON.parse(existingData) : [];
+      
+      // Add new transaction
+      transactions.push(transaction);
+      
+      // Save back to localStorage
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(transactions));
+      
+      console.log("✅ Saved to local storage:", transaction);
+    } catch (error) {
+      console.error("Failed to save to local storage:", error);
+      // Don't throw - allow auction to continue even if save fails
+    }
+  };
+
+  // Function to export data as CSV
+  const exportToCSV = () => {
+    try {
+      const data = localStorage.getItem(STORAGE_KEY);
+      if (!data) {
+        alert("No data to export!");
+        return;
+      }
+
+      const transactions = JSON.parse(data);
+      
+      // CSV headers
+      const headers = ["Date", "Player Name", "Role", "Base Price (Points)", "Status", "Team", "Amount (Points)", "Round"];
+      const csvRows = [headers.join(",")];
+      
+      // Add transaction rows
+      transactions.forEach((t: any) => {
+        const row = [
+          `"${t.date}"`,
+          `"${t.playerName}"`,
+          `"${t.playerRole}"`,
+          t.basePrice,
+          `"${t.status}"`,
+          `"${t.team}"`,
+          t.amount,
+          t.round,
+        ];
+        csvRows.push(row.join(","));
+      });
+      
+      // Create download
+      const csv = csvRows.join("\n");
+      const blob = new Blob([csv], { type: "text/csv" });
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `auction-data-${new Date().toISOString().split("T")[0]}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      window.URL.revokeObjectURL(url);
+      
+      alert("Data exported successfully!");
+    } catch (error) {
+      console.error("Failed to export:", error);
+      alert("Failed to export data!");
+    }
+  };
+
+  // Function to clear all saved data
+  const clearLocalStorage = () => {
+    if (confirm("Are you sure you want to clear all saved auction data? This cannot be undone!")) {
+      localStorage.removeItem(STORAGE_KEY);
+      alert("All saved data has been cleared!");
+    }
+  };
+
+  // Load saved data on component mount
+  useEffect(() => {
+    const data = localStorage.getItem(STORAGE_KEY);
+    if (data) {
+      const transactions = JSON.parse(data);
+      console.log(`📊 Loaded ${transactions.length} saved transactions from local storage`);
+    }
+  }, []);
+
+  const handleSold = async (teamName: string, amount: number) => {
     const updatedTeams = teams.map((team) =>
       team.name === teamName ? { ...team, purse: team.purse - amount, playerCount: team.playerCount + 1 } : team
     );
     setTeams(updatedTeams);
 
     if (currentPlayer) {
-      setSoldPlayers([...soldPlayers, { ...currentPlayer, team: teamName, soldPrice: amount }]);
+      const soldPlayer = { ...currentPlayer, team: teamName, soldPrice: amount };
+      setSoldPlayers([...soldPlayers, soldPlayer]);
+      
+      // Save to local storage
+      saveToLocalStorage(currentPlayer, "sold", teamName, amount);
     }
 
     if (currentPlayerIndex < players.length - 1) {
@@ -249,8 +357,13 @@ const Index = () => {
     }
   };
 
-  const handleUnsold = () => {
-    if (currentPlayer) setUnsoldPlayers([...unsoldPlayers, currentPlayer]);
+  const handleUnsold = async () => {
+    if (currentPlayer) {
+      setUnsoldPlayers([...unsoldPlayers, currentPlayer]);
+      
+      // Save to local storage
+      saveToLocalStorage(currentPlayer, "unsold");
+    }
 
     if (currentPlayerIndex < players.length - 1) {
       setCurrentPlayerIndex(currentPlayerIndex + 1);
@@ -298,6 +411,26 @@ const Index = () => {
     <div className="min-h-screen bg-background">
       <div className="container mx-auto px-4 py-8 space-y-8">
         <AuctionHeader round={round} totalPlayers={players.length} soldPlayers={soldPlayers.length} unsoldPlayers={unsoldPlayers.length} />
+        
+        {/* Data Management Buttons */}
+        <div className="flex items-center justify-end gap-3">
+          <Button 
+            variant="outline" 
+            onClick={exportToCSV}
+            className="border-border hover:border-primary"
+          >
+            <Download className="w-4 h-4 mr-2" />
+            Export CSV
+          </Button>
+          <Button 
+            variant="outline" 
+            onClick={clearLocalStorage}
+            className="border-destructive/50 hover:border-destructive text-destructive"
+          >
+            <Trash2 className="w-4 h-4 mr-2" />
+            Clear Data
+          </Button>
+        </div>
 
         <div className="grid lg:grid-cols-3 gap-8">
           {/* Left Side - Single Clean Player Card */}
@@ -363,7 +496,7 @@ const Index = () => {
                 <div className="text-center pt-4 border-t border-border/50">
                   <p className="text-sm text-muted-foreground mb-2">Base Price</p>
                   <p className="text-4xl font-bold bg-gradient-primary bg-clip-text text-transparent">
-                    ₹{(currentPlayer.basePrice / 10000000).toFixed(2)}Cr
+                    {(currentPlayer.basePrice || 500).toLocaleString()} Points
                   </p>
                 </div>
               </div>
@@ -403,7 +536,15 @@ const Index = () => {
           <div className="space-y-4">
             {teams.map((team) => (
               <div key={team.name} onClick={() => { setSelectedTeam(team.name); openTeamDialog(); }}>
-                <TeamCard name={team.name} purse={team.purse} playerCount={team.playerCount} color={team.color} onClick={() => { setSelectedTeam(team.name); openTeamDialog(); }} />
+                <TeamCard 
+                  name={team.name} 
+                  purse={team.purse} 
+                  playerCount={team.playerCount} 
+                  color={team.color}
+                  captain={team.captain}
+                  mentor={team.mentor}
+                  onClick={() => { setSelectedTeam(team.name); openTeamDialog(); }} 
+                />
               </div>
             ))}
           </div>

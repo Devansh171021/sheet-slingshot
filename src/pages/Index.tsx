@@ -24,7 +24,7 @@ const STORAGE_KEY = "auction_data";
 const INITIAL_TEAMS = [
   { name: "Dark Knights", purse: 50000, playerCount: 0, color: "#1a1a1a", captain: "Shourya Shikhar Singh", mentor: "Shib Pattnayak" },
   { name: "Giant Slayers", purse: 50000, playerCount: 0, color: "#FF6B35", captain: "SIDDHARTHA GHOSH", mentor: "SAMARESH GAYAN" },
-  { name: "Desi Boyz", purse: 50000, playerCount: 0, color: "#FFD60A", captain: "AMIT SAHA", mentor: "Pankaj kumar" },
+  { name: "Desi Boyz", purse: 50000, playerCount: 0, color: "#FFD60A", captain: "AMIT SAHA", mentor: "Biswajit Swain" },
   { name: "Warriors", purse: 50000, playerCount: 0, color: "#004E89", captain: "Argha Chatterjee", mentor: "Santanu Ghosh" },
   { name: "Mighty Bulls", purse: 50000, playerCount: 0, color: "#FF0054", captain: "Hrishikesh Mukherjee", mentor: "Pankaj kumar" },
   { name: "Ninja X", purse: 50000, playerCount: 0, color: "#7209B7", captain: "Surya", mentor: "Gaurav Singh" },
@@ -96,47 +96,12 @@ const sanitizeFileName = (name: string): string => {
     .replace(/^-|-$/g, ''); // Remove leading/trailing hyphens
 };
 
-// Build image candidates - LOCAL FILES FIRST, then remote URLs
+// Build image candidates - REMOTE URLS ONLY (no local files)
 const buildImageCandidates = (playerName: string, rawUrl?: string): string[] => {
   const candidates: string[] = [];
-  const extensions = ['jpg', 'jpeg', 'png', 'webp'];
   
-  // FIRST: Try common filename patterns (most likely formats)
-  // Try underscore format first (very common: "First_Last.jpg")
-  extensions.forEach(ext => {
-    candidates.push(`/images/players/${playerName.replace(/\s+/g, '_')}.${ext}`);
-    candidates.push(`/images/players/${playerName.toLowerCase().replace(/\s+/g, '_')}.${ext}`);
-  });
-  
-  // Try hyphen format
-  extensions.forEach(ext => {
-    candidates.push(`/images/players/${playerName.replace(/\s+/g, '-')}.${ext}`);
-    candidates.push(`/images/players/${playerName.toLowerCase().replace(/\s+/g, '-')}.${ext}`);
-  });
-  
-  // Try exact name as-is (with spaces)
-  extensions.forEach(ext => {
-    candidates.push(`/images/players/${playerName}.${ext}`);
-    candidates.push(`/images/players/${playerName.toLowerCase()}.${ext}`);
-  });
-  
-  // Try no spaces
-  extensions.forEach(ext => {
-    candidates.push(`/images/players/${playerName.replace(/\s+/g, '')}.${ext}`);
-    candidates.push(`/images/players/${playerName.toLowerCase().replace(/\s+/g, '')}.${ext}`);
-  });
-  
-  // Try sanitized name
-  const sanitized = sanitizeFileName(playerName);
-  extensions.forEach(ext => {
-    const sanitizedPath = `/images/players/${sanitized}.${ext}`;
-    if (!candidates.includes(sanitizedPath)) {
-      candidates.push(sanitizedPath);
-    }
-  });
-
-  // THEN: Try remote URLs (if provided)
-  if (rawUrl) {
+  // Only use remote URLs from the sheet
+  if (rawUrl && rawUrl.trim()) {
     const u = rawUrl.trim();
     try {
       const direct = normalizeImageUrl(u);
@@ -575,7 +540,7 @@ const Index = () => {
 
           {/* Middle - Bidding Panel */}
           <div className="space-y-6">
-            <BiddingPanel currentPlayer={currentPlayer} teams={teams} onSold={handleSold} onUnsold={handleUnsold} />
+            <BiddingPanel currentPlayer={currentPlayer} teams={teams} onSold={handleSold} onUnsold={handleUnsold} allowZeroPurchase={round === 3} />
           </div>
 
           <div className="grid grid-cols-2 gap-3">

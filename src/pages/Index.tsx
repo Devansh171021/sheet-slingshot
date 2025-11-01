@@ -95,7 +95,7 @@ const sanitizeFileName = (name: string): string => {
     .replace(/^-|-$/g, ''); // Remove leading/trailing hyphens
 };
 
-// Build image candidates - LOCAL FIRST, then remote
+// Build image candidates - LOCAL FILES ONLY
 const buildImageCandidates = (playerName: string, rawUrl?: string): string[] => {
   const candidates: string[] = [];
   const extensions = ['jpg', 'jpeg', 'png', 'webp'];
@@ -134,31 +134,7 @@ const buildImageCandidates = (playerName: string, rawUrl?: string): string[] => 
     }
   });
 
-  // THEN: Try remote URLs (if provided)
-  if (rawUrl) {
-    const u = rawUrl.trim();
-    try {
-      const direct = normalizeImageUrl(u);
-      if (direct) candidates.push(direct);
-
-      // If it's a Google Drive URL, also try the thumbnail endpoint
-      let m = u.match(/\/d\/([a-zA-Z0-9_-]+)(?:\/|$)/) || u.match(/[?&]id=([a-zA-Z0-9_-]+)/);
-      if (m && m[1]) {
-        const id = m[1];
-        candidates.push(`https://drive.google.com/thumbnail?id=${id}&sz=w1000`);
-      }
-
-      // Try proxy via images.weserv.nl (helps with CORS/referrer issues)
-      try {
-        const parsed = new URL(u);
-        const noProtocol = `${parsed.host}${parsed.pathname}${parsed.search}`;
-        candidates.push(`https://images.weserv.nl/?url=${encodeURIComponent(noProtocol)}&w=800&h=1066&fit=cover`);
-      } catch {}
-    } catch {
-      // Ignore errors in remote URL processing
-    }
-  }
-
+  // ONLY LOCAL FILES - No remote URLs
   return candidates;
 };
 

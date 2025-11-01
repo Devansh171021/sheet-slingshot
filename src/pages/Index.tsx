@@ -442,7 +442,7 @@ const Index = () => {
           </Button>
         </div>
 
-        <div className="grid lg:grid-cols-3 gap-6">
+        <div className="grid lg:grid-cols-3 gap-5">
           {/* Left Side - Single Clean Player Card */}
           <div className="flex flex-col gap-6">
             {currentPlayer && (
@@ -482,7 +482,7 @@ const Index = () => {
                     />
                   ) : (
                     <div className="w-full h-full flex flex-col items-center justify-center">
-                      <User className="w-24 h-24 text-muted-foreground mb-2" />
+                      <User className="w-24 h-20 text-muted-foreground mb-2" />
                       <p className="text-xs text-muted-foreground text-center px-4">
                         No image found
                       </p>
@@ -492,7 +492,7 @@ const Index = () => {
                 
                 {/* Name + Category */}
                 <div className="text-center mb-4">
-                  <h2 className="text-3xl font-bold text-foreground mb-2">
+                  <h2 className="text-2.5xl font-bold text-foreground mb-2">
                     {currentPlayer.name}
                   </h2>
                   {currentPlayer.role ? (
@@ -503,9 +503,9 @@ const Index = () => {
                 </div>
                 
                 {/* Base Price */}
-                <div className="text-center pt-4 border-t border-border/50">
+                <div className="text-center pt-3 border-t border-border/50">
                   <p className="text-sm text-muted-foreground mb-2">Base Price</p>
-                  <p className="text-4xl font-bold bg-gradient-primary bg-clip-text text-transparent">
+                  <p className="text-3xl font-bold bg-gradient-primary bg-clip-text text-transparent">
                     {(currentPlayer.basePrice || 500).toLocaleString()} Points
                   </p>
                 </div>

@@ -19,16 +19,14 @@ const SHEET_ID = "17WNEvsGoeEN04bzFb92Anc3mygKXH9Wtnwi8STZONak";
 const SHEET_GID = "0";
 
 const INITIAL_TEAMS = [
-  { name: "Mumbai Mavericks", purse: 100000000, playerCount: 0, color: "#FF6B35" },
-  { name: "Delhi Dragons", purse: 100000000, playerCount: 0, color: "#004E89" },
-  { name: "Bangalore Blasters", purse: 100000000, playerCount: 0, color: "#F72585" },
-  { name: "Chennai Champions", purse: 100000000, playerCount: 0, color: "#FFD60A" },
-  { name: "Kolkata Kings", purse: 100000000, playerCount: 0, color: "#7209B7" },
-  { name: "Punjab Panthers", purse: 100000000, playerCount: 0, color: "#FF0054" },
-  { name: "Hyderabad Hawks", purse: 100000000, playerCount: 0, color: "#06FFA5" },
-  { name: "Rajasthan Royals", purse: 100000000, playerCount: 0, color: "#FF006E" },
-  { name: "Gujarat Giants", purse: 100000000, playerCount: 0, color: "#8338EC" },
-  { name: "Lucknow Legends", purse: 100000000, playerCount: 0, color: "#FB5607" },
+  { name: "Dark Knights", purse: 100000000, playerCount: 0, color: "#1a1a1a" },
+  { name: "Giant Slayers", purse: 100000000, playerCount: 0, color: "#FF6B35" },
+  { name: "Desi Boyz", purse: 100000000, playerCount: 0, color: "#FFD60A" },
+  { name: "Warriors", purse: 100000000, playerCount: 0, color: "#004E89" },
+  { name: "Mighty Bulls", purse: 100000000, playerCount: 0, color: "#FF0054" },
+  { name: "Ninja X", purse: 100000000, playerCount: 0, color: "#7209B7" },
+  { name: "Red Dragons", purse: 100000000, playerCount: 0, color: "#DC2626" },
+  { name: "Thunderwolves", purse: 100000000, playerCount: 0, color: "#3B82F6" },
 ];
 
 const roleOrder = ["wicketkeeper", "batsman", "allrounder", "bowler"];

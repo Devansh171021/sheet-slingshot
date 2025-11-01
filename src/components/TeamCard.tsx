@@ -22,12 +22,12 @@ const TeamCard = ({ name, purse, playerCount, color, captain, mentor, onClick }:
         className="absolute top-0 left-0 w-full h-1"
         style={{ backgroundColor: color }}
       />
-      <div className="p-6 space-y-4">
+      <div className="p-4 space-y-3">
         <div className="flex items-center justify-between">
-          <h3 className="text-xl font-bold text-foreground">{name}</h3>
+          <h3 className="text-lg font-bold text-foreground">{name}</h3>
           <Badge 
             variant="outline" 
-            className="border-muted text-muted-foreground"
+            className="border-muted text-muted-foreground text-xs"
           >
             <Users className="w-3 h-3 mr-1" />
             {playerCount}
@@ -35,16 +35,16 @@ const TeamCard = ({ name, purse, playerCount, color, captain, mentor, onClick }:
         </div>
         
         {(captain || mentor) && (
-          <div className="space-y-2 text-sm">
+          <div className="space-y-1 text-xs">
             {captain && (
-              <div>
-                <span className="text-muted-foreground">Captain: </span>
+              <div className="truncate">
+                <span className="text-muted-foreground">C: </span>
                 <span className="font-semibold text-foreground">{captain}</span>
               </div>
             )}
             {mentor && (
-              <div>
-                <span className="text-muted-foreground">Mentor: </span>
+              <div className="truncate">
+                <span className="text-muted-foreground">M: </span>
                 <span className="font-semibold text-foreground">{mentor}</span>
               </div>
             )}
@@ -52,12 +52,12 @@ const TeamCard = ({ name, purse, playerCount, color, captain, mentor, onClick }:
         )}
         
         <div className="flex items-center gap-2">
-          <DollarSign className="w-5 h-5 text-accent" />
+          <DollarSign className="w-4 h-4 text-accent" />
           <div>
-            <p className="text-3xl font-bold bg-gradient-primary bg-clip-text text-transparent">
-              {purse.toLocaleString()} Points
+            <p className="text-2xl font-bold bg-gradient-primary bg-clip-text text-transparent">
+              {purse.toLocaleString()}
             </p>
-            <p className="text-xs text-muted-foreground">Remaining</p>
+            <p className="text-xs text-muted-foreground">Points</p>
           </div>
         </div>
       </div>

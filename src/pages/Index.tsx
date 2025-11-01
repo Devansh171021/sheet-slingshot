@@ -24,7 +24,7 @@ const STORAGE_KEY = "auction_data";
 const INITIAL_TEAMS = [
   { name: "Dark Knights", purse: 50000, playerCount: 0, color: "#1a1a1a", captain: "Shourya Shikhar Singh", mentor: "Shib Pattnayak" },
   { name: "Giant Slayers", purse: 50000, playerCount: 0, color: "#FF6B35", captain: "SIDDHARTHA GHOSH", mentor: "SAMARESH GAYAN" },
-  { name: "Desi Boyz", purse: 50000, playerCount: 0, color: "#FFD60A", captain: "AMIT SAHA", mentor: "Biswajit Swain" },
+  { name: "Desi Boyz", purse: 50000, playerCount: 0, color: "#FFD60A", captain: "AMIT SAHA", mentor: "Pankaj kumar" },
   { name: "Warriors", purse: 50000, playerCount: 0, color: "#004E89", captain: "Argha Chatterjee", mentor: "Santanu Ghosh" },
   { name: "Mighty Bulls", purse: 50000, playerCount: 0, color: "#FF0054", captain: "Hrishikesh Mukherjee", mentor: "Pankaj kumar" },
   { name: "Ninja X", purse: 50000, playerCount: 0, color: "#7209B7", captain: "Surya", mentor: "Gaurav Singh" },
@@ -96,7 +96,7 @@ const sanitizeFileName = (name: string): string => {
     .replace(/^-|-$/g, ''); // Remove leading/trailing hyphens
 };
 
-// Build image candidates - LOCAL FILES ONLY
+// Build image candidates - LOCAL FILES FIRST, then remote URLs
 const buildImageCandidates = (playerName: string, rawUrl?: string): string[] => {
   const candidates: string[] = [];
   const extensions = ['jpg', 'jpeg', 'png', 'webp'];
@@ -135,7 +135,39 @@ const buildImageCandidates = (playerName: string, rawUrl?: string): string[] => 
     }
   });
 
-  // ONLY LOCAL FILES - No remote URLs
+  // THEN: Try remote URLs (if provided)
+  if (rawUrl) {
+    const u = rawUrl.trim();
+    try {
+      const direct = normalizeImageUrl(u);
+      if (direct) candidates.push(direct);
+
+      // If it's a Google Drive URL, also try the thumbnail endpoint
+      let m = u.match(/\/d\/([a-zA-Z0-9_-]+)(?:\/|$)/) || u.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+      if (m && m[1]) {
+        const id = m[1];
+        candidates.push(`https://drive.google.com/thumbnail?id=${id}&sz=w1000`);
+      }
+
+      // Try Google Drive direct download/view links
+      if (u.includes("drive.google.com")) {
+        m = u.match(/\/d\/([a-zA-Z0-9_-]+)/);
+        if (m && m[1]) {
+          candidates.push(`https://drive.google.com/uc?export=view&id=${m[1]}`);
+        }
+      }
+
+      // Try proxy via images.weserv.nl (helps with CORS/referrer issues)
+      try {
+        const parsed = new URL(u);
+        const noProtocol = `${parsed.host}${parsed.pathname}${parsed.search}`;
+        candidates.push(`https://images.weserv.nl/?url=${encodeURIComponent(noProtocol)}&w=800&h=1066&fit=cover`);
+      } catch {}
+    } catch {
+      // Ignore errors in remote URL processing
+    }
+  }
+
   return candidates;
 };
 
@@ -422,7 +454,7 @@ const Index = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      <div className="container mx-auto px-4 py-8 space-y-8">
+      <div className="container mx-auto px-3 py-6 space-y-6">
         <AuctionHeader round={round} totalPlayers={players.length} soldPlayers={soldPlayers.length} unsoldPlayers={unsoldPlayers.length} />
         
         {/* Data Management Buttons */}
@@ -445,7 +477,7 @@ const Index = () => {
           </Button>
         </div>
 
-        <div className="grid lg:grid-cols-3 gap-8">
+        <div className="grid lg:grid-cols-3 gap-6">
           {/* Left Side - Single Clean Player Card */}
           <div className="flex flex-col gap-6">
             {currentPlayer && (
@@ -546,7 +578,7 @@ const Index = () => {
             <BiddingPanel currentPlayer={currentPlayer} teams={teams} onSold={handleSold} onUnsold={handleUnsold} />
           </div>
 
-          <div className="space-y-4">
+          <div className="grid grid-cols-2 gap-3">
             {teams.map((team) => (
               <div key={team.name} onClick={() => { setSelectedTeam(team.name); openTeamDialog(); }}>
                 <TeamCard 

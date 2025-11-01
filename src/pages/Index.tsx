@@ -492,7 +492,7 @@ const Index = () => {
                 
                 {/* Name + Category */}
                 <div className="text-center mb-4">
-                  <h2 className="text-3xl font-bold text-foreground mb-2">
+                  <h2 className="text-2.7xl font-bold text-foreground mb-2">
                     {currentPlayer.name}
                   </h2>
                   {currentPlayer.role ? (

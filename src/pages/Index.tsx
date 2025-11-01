@@ -543,7 +543,7 @@ const Index = () => {
             <BiddingPanel currentPlayer={currentPlayer} teams={teams} onSold={handleSold} onUnsold={handleUnsold} allowZeroPurchase={round === 3} />
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-2">
             {teams.map((team) => (
               <div key={team.name} onClick={() => { setSelectedTeam(team.name); openTeamDialog(); }}>
                 <TeamCard 

@@ -212,7 +212,19 @@ const Index = () => {
           };
         });
 
-        const normalized = mapped.map((p: any) => ({
+        // Get all captain and mentor names (case-insensitive matching)
+        const captainAndMentorNames = INITIAL_TEAMS.flatMap(team => [
+          team.captain?.toLowerCase().trim(),
+          team.mentor?.toLowerCase().trim()
+        ]).filter(Boolean);
+
+        // Filter out players who are captains or mentors
+        const filtered = mapped.filter((p: any) => {
+          const playerNameLower = (p.name || "").toLowerCase().trim();
+          return !captainAndMentorNames.some(name => name === playerNameLower);
+        });
+
+        const normalized = filtered.map((p: any) => ({
           ...p,
           roleNormalized: normalizeRole(p.role),
         }));
@@ -227,6 +239,7 @@ const Index = () => {
           return va - vb;
         });
 
+        console.log(`Filtered out ${mapped.length - filtered.length} captain/mentor players from auction`);
         setPlayers(normalized);
         setCurrentPlayerIndex(0);
       } catch (err) {

@@ -481,8 +481,8 @@ const Index = () => {
                       }}
                     />
                   ) : (
-                    <div className="w-full h-full flex flex-col items-center justify-center">
-                      <User className="w-24 h-20 text-muted-foreground mb-2" />
+                    <div className="w-full h-40 flex flex-col items-center justify-center">
+                      <User className="w-24 h-22 text-muted-foreground mb-2" />
                       <p className="text-xs text-muted-foreground text-center px-4">
                         No image found
                       </p>

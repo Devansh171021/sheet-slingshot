@@ -98,40 +98,40 @@ const sanitizeFileName = (name: string): string => {
 // Build image candidates - LOCAL FIRST, then remote
 const buildImageCandidates = (playerName: string, rawUrl?: string): string[] => {
   const candidates: string[] = [];
-  
-  // FIRST: Try local images with various name formats
-  const sanitized = sanitizeFileName(playerName);
   const extensions = ['jpg', 'jpeg', 'png', 'webp'];
   
-  // Try exact name as-is (case-insensitive matching handled by server)
+  // FIRST: Try common filename patterns (most likely formats)
+  // Try underscore format first (very common: "First_Last.jpg")
+  extensions.forEach(ext => {
+    candidates.push(`/images/players/${playerName.replace(/\s+/g, '_')}.${ext}`);
+    candidates.push(`/images/players/${playerName.toLowerCase().replace(/\s+/g, '_')}.${ext}`);
+  });
+  
+  // Try hyphen format
+  extensions.forEach(ext => {
+    candidates.push(`/images/players/${playerName.replace(/\s+/g, '-')}.${ext}`);
+    candidates.push(`/images/players/${playerName.toLowerCase().replace(/\s+/g, '-')}.${ext}`);
+  });
+  
+  // Try exact name as-is (with spaces)
   extensions.forEach(ext => {
     candidates.push(`/images/players/${playerName}.${ext}`);
     candidates.push(`/images/players/${playerName.toLowerCase()}.${ext}`);
-    candidates.push(`/images/players/${playerName.toUpperCase()}.${ext}`);
+  });
+  
+  // Try no spaces
+  extensions.forEach(ext => {
+    candidates.push(`/images/players/${playerName.replace(/\s+/g, '')}.${ext}`);
+    candidates.push(`/images/players/${playerName.toLowerCase().replace(/\s+/g, '')}.${ext}`);
   });
   
   // Try sanitized name
+  const sanitized = sanitizeFileName(playerName);
   extensions.forEach(ext => {
-    candidates.push(`/images/players/${sanitized}.${ext}`);
-  });
-  
-  // Try with original name variations
-  const nameVariations = [
-    playerName.toLowerCase().replace(/\s+/g, '-'),
-    playerName.toLowerCase().replace(/\s+/g, '_'),
-    playerName.toLowerCase().replace(/\s+/g, ''),
-    playerName.replace(/\s+/g, '-'),
-    playerName.replace(/\s+/g, '_'),
-    playerName.replace(/\s+/g, ''),
-  ];
-  
-  nameVariations.forEach(variation => {
-    extensions.forEach(ext => {
-      const localPath = `/images/players/${variation}.${ext}`;
-      if (!candidates.includes(localPath)) {
-        candidates.push(localPath);
-      }
-    });
+    const sanitizedPath = `/images/players/${sanitized}.${ext}`;
+    if (!candidates.includes(sanitizedPath)) {
+      candidates.push(sanitizedPath);
+    }
   });
 
   // THEN: Try remote URLs (if provided)
@@ -184,9 +184,10 @@ const Index = () => {
       setImageError(false);
       // Log for debugging
       console.log("Player:", currentPlayer.name);
-      console.log("Trying image candidates:", candidates.slice(0, 5));
+      console.log("Trying image candidates:", candidates.slice(0, 10));
+      console.log("First candidate will be:", candidates[0]);
     }
-  }, [currentPlayer]);
+  }, [currentPlayer?.name, currentPlayer?.imageUrl]);
 
   useEffect(() => {
     const fetchPlayersFromSheet = async () => {
@@ -347,16 +348,18 @@ const Index = () => {
                         
                         if (nextIndex < candidates.length) {
                           // Try next candidate
-                          console.log(`Image failed: ${currentImageSrc}, trying next: ${candidates[nextIndex]}`);
+                          console.log(`❌ Image failed: ${currentImageSrc}`);
+                          console.log(`➡️ Trying next candidate (${nextIndex + 1}/${candidates.length}): ${candidates[nextIndex]}`);
                           setCurrentImageSrc(candidates[nextIndex]);
                         } else {
                           // All candidates failed
-                          console.log("All image candidates failed, showing placeholder");
+                          console.log("❌ All image candidates failed, showing placeholder");
+                          console.log("Tried all candidates:", candidates);
                           setImageError(true);
                         }
                       }}
                       onLoad={() => {
-                        console.log(`Successfully loaded image: ${currentImageSrc}`);
+                        console.log(`✅ Successfully loaded image: ${currentImageSrc}`);
                         setImageError(false);
                       }}
                     />

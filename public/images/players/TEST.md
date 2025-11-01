@@ -29,3 +29,4 @@ Open the browser console (F12) and look for messages starting with:
 - "Trying image candidates: [...]"
 - "Successfully loaded image: ..." or "Image failed: ..."
 
+

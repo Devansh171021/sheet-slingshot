@@ -23,3 +23,4 @@ The app will automatically look for images matching the player's name. If found,
 - Use lowercase with hyphens for better compatibility: `player-name.jpg`
 - Recommended size: 400x600px or similar 3:4 aspect ratio
 
+

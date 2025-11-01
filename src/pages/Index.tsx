@@ -419,7 +419,7 @@ const Index = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      <div className="container mx-auto px-2 py-5 space-y-5">
+      <div className="container mx-auto px-2 py-5 space-y-3">
         <AuctionHeader round={round} totalPlayers={players.length} soldPlayers={soldPlayers.length} unsoldPlayers={unsoldPlayers.length} />
         
         {/* Data Management Buttons */}

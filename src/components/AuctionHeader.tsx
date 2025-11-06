@@ -6,9 +6,10 @@ interface AuctionHeaderProps {
   totalPlayers: number;
   soldPlayers: number;
   unsoldPlayers: number;
+  categoryName?: string;
 }
 
-const AuctionHeader = ({ round, totalPlayers, soldPlayers, unsoldPlayers }: AuctionHeaderProps) => {
+const AuctionHeader = ({ round, totalPlayers, soldPlayers, unsoldPlayers, categoryName }: AuctionHeaderProps) => {
   return (
     <div className="bg-gradient-card border border-border rounded-xl p-8 shadow-card">
       <div className="flex flex-col md:flex-row items-center justify-between gap-6">
@@ -18,7 +19,7 @@ const AuctionHeader = ({ round, totalPlayers, soldPlayers, unsoldPlayers }: Auct
           </div>
           <div>
             <h1 className="text-4xl font-bold bg-gradient-primary bg-clip-text text-transparent">
-              SWPL 5.0 Auction
+              {categoryName || "SWPL 5.0 Auction"}
             </h1>
             <p className="text-muted-foreground">Live Bidding in Progress</p>
           </div>

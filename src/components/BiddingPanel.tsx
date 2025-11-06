@@ -12,8 +12,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Gavel, XCircle, User } from "lucide-react";
+import { Gavel, XCircle, User, AlertCircle } from "lucide-react";
 import { toast } from "sonner";
+import { CategoryType } from "@/config/categories";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 
 interface BiddingPanelProps {
   currentPlayer: {
@@ -26,16 +28,40 @@ interface BiddingPanelProps {
   onSold: (teamName: string, amount: number) => void;
   onUnsold: () => void;
   allowZeroPurchase?: boolean;
+  category?: CategoryType;
+  constraintInfo?: (teamName: string) => { canBuy: boolean; reason?: string } | null;
 }
 
-const BiddingPanel = ({ currentPlayer, teams, onSold, onUnsold, allowZeroPurchase = false }: BiddingPanelProps) => {
+const BiddingPanel = ({ 
+  currentPlayer, 
+  teams, 
+  onSold, 
+  onUnsold, 
+  allowZeroPurchase = false,
+  category,
+  constraintInfo 
+}: BiddingPanelProps) => {
   const [selectedTeam, setSelectedTeam] = useState<string>("");
   const [bidAmount, setBidAmount] = useState<string>("");
+
+  // Get constraint info for selected team
+  const constraint = selectedTeam && constraintInfo ? constraintInfo(selectedTeam) : null;
+  const canBuy = constraint?.canBuy ?? true;
+  const constraintReason = constraint?.reason;
 
   const handleSold = () => {
     if (!selectedTeam) {
       toast.error("Please select a team");
       return;
+    }
+
+    // Check constraints
+    if (constraintInfo) {
+      const constraint = constraintInfo(selectedTeam);
+      if (constraint && !constraint.canBuy) {
+        toast.error(constraint.reason || "Cannot buy this player due to auction constraints");
+        return;
+      }
     }
 
     const amountVal = bidAmount ? parseFloat(bidAmount) : 0;
@@ -120,6 +146,16 @@ const BiddingPanel = ({ currentPlayer, teams, onSold, onUnsold, allowZeroPurchas
             </Select>
           </div>
 
+          {/* Constraint Warning */}
+          {selectedTeam && constraintReason && !canBuy && (
+            <Alert variant="destructive" className="bg-destructive/10 border-destructive/50">
+              <AlertCircle className="h-4 w-4" />
+              <AlertDescription className="text-sm">
+                {constraintReason}
+              </AlertDescription>
+            </Alert>
+          )}
+
           <div className="space-y-2">
             <Label htmlFor="amount">Bid Amount (in Points)</Label>
             <Input
@@ -138,7 +174,8 @@ const BiddingPanel = ({ currentPlayer, teams, onSold, onUnsold, allowZeroPurchas
         <div className="grid grid-cols-2 gap-4 pt-4">
           <Button
             onClick={handleSold}
-            className="bg-gradient-primary hover:opacity-90 transition-opacity"
+            disabled={!canBuy || !selectedTeam}
+            className="bg-gradient-primary hover:opacity-90 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <Gavel className="w-4 h-4 mr-2" />
             SOLD

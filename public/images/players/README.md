@@ -24,3 +24,5 @@ The app will automatically look for images matching the player's name. If found,
 - Recommended size: 400x600px or similar 3:4 aspect ratio
 
 
+
+

@@ -30,3 +30,5 @@ Open the browser console (F12) and look for messages starting with:
 - "Successfully loaded image: ..." or "Image failed: ..."
 
 
+
+

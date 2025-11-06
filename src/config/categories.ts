@@ -41,7 +41,7 @@ export const CATEGORIES: Record<CategoryType, CategoryConfig> = {
       { name: "Red Dragons", purse: 50000, playerCount: 0, color: "#DC2626", captain: "Krishnendu Hazra", mentor: "souvik roy" },
       { name: "Thunderwolves", purse: 50000, playerCount: 0, color: "#3B82F6", captain: "Abir Roy", mentor: "Amit Mishra" },
     ],
-    excludeCaptains: false, // Men's doesn't exclude captains from auction
+    excludeCaptains: true, // Men's excludes captains and mentors from auction
     hasGrouping: true,
     groupARules: {
       slots: 4,

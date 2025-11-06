@@ -55,11 +55,16 @@ const CategoryAuction = () => {
 
   const [teams, setTeams] = useState(() => config.teams);
   const [isLoading, setIsLoading] = useState(true);
-  const [players, setPlayers] = useState<Player[]>([]);
+  const [allPlayers, setAllPlayers] = useState<Player[]>([]); // All players from sheet
+  const [players, setPlayers] = useState<Player[]>([]); // Current phase players
   const [currentPlayerIndex, setCurrentPlayerIndex] = useState(0);
   const [soldPlayers, setSoldPlayers] = useState<Player[]>([]);
   const [unsoldPlayers, setUnsoldPlayers] = useState<Player[]>([]);
   const [round, setRound] = useState(1);
+  
+  // Phase tracking for auction flow
+  const [currentPhase, setCurrentPhase] = useState<string>(""); // "groupA", "groupB", "lot1", "lot2", "lot3", "lot4"
+  const [phaseRound, setPhaseRound] = useState(1); // Round within current phase
   const [selectedTeam, setSelectedTeam] = useState<string | null>(null);
   const [isTeamDialogOpen, setIsTeamDialogOpen] = useState(false);
   const [currentImageSrc, setCurrentImageSrc] = useState<string>("");
@@ -160,19 +165,22 @@ const CategoryAuction = () => {
           return player;
         });
 
-        // Filter out captains if needed
+        // Filter out captains and mentors if needed
         let filtered = mapped;
         if (config.excludeCaptains) {
-          const captainNames = config.teams
-            .map(team => team.captain?.toLowerCase().trim())
+          const captainAndMentorNames = config.teams
+            .flatMap(team => [
+              team.captain?.toLowerCase().trim(),
+              team.mentor?.toLowerCase().trim()
+            ])
             .filter(Boolean);
           
           filtered = mapped.filter((p: Player) => {
             const playerNameLower = (p.name || "").toLowerCase().trim();
-            return !captainNames.some(name => name === playerNameLower);
+            return !captainAndMentorNames.some(name => name === playerNameLower);
           });
           
-          console.log(`Filtered out ${mapped.length - filtered.length} captain players from auction`);
+          console.log(`Filtered out ${mapped.length - filtered.length} captain/mentor players from auction`);
         }
 
         // Sort by role
@@ -190,9 +198,32 @@ const CategoryAuction = () => {
           return va - vb;
         });
 
-        setPlayers(normalized);
-        setCurrentPlayerIndex(0);
+        setAllPlayers(normalized);
         setIsLoading(false);
+        
+        // Initialize phase based on category
+        if (category === "women") {
+          // Start with Group A
+          const groupAPlayers = normalized.filter(p => p.groupA);
+          setPlayers(groupAPlayers);
+          setCurrentPhase("groupA");
+          setPhaseRound(1);
+          setRound(1);
+        } else if (category === "men") {
+          // Start with Lot 1
+          const lot1Players = normalized.filter(p => p.groupA && p.slot === 1);
+          setPlayers(lot1Players);
+          setCurrentPhase("lot1");
+          setPhaseRound(1);
+          setRound(1);
+        } else {
+          // Veterans - no phases
+          setPlayers(normalized);
+          setCurrentPhase("all");
+          setPhaseRound(1);
+          setRound(1);
+        }
+        setCurrentPlayerIndex(0);
       } catch (err) {
         console.error("Failed to load players from sheet", err);
         setIsLoading(false);
@@ -381,15 +412,101 @@ const CategoryAuction = () => {
     }
   };
 
-  // Round completion
+  // Round completion - handles phase transitions
   const handleRoundComplete = () => {
-    if (round === 1 && unsoldPlayers.length > 0) {
-      setPlayers(unsoldPlayers);
-      setUnsoldPlayers([]);
-      setCurrentPlayerIndex(0);
-      setRound(2);
-    } else if (round === 2 && unsoldPlayers.length > 0) {
-      setRound(3);
+    if (category === "women") {
+      handleWomenRoundComplete();
+    } else if (category === "men") {
+      handleMenRoundComplete();
+    } else {
+      // Veterans - standard rounds
+      if (phaseRound === 1 && unsoldPlayers.length > 0) {
+        setPlayers(unsoldPlayers);
+        setUnsoldPlayers([]);
+        setCurrentPlayerIndex(0);
+        setPhaseRound(2);
+        setRound(2);
+      } else if (phaseRound === 2 && unsoldPlayers.length > 0) {
+        setPhaseRound(3);
+        setRound(3);
+      }
+    }
+  };
+
+  // Women's auction: Group A (2 rounds) → Group B (2 rounds)
+  const handleWomenRoundComplete = () => {
+    if (currentPhase === "groupA") {
+      if (phaseRound === 1 && unsoldPlayers.length > 0) {
+        // Round 2 of Group A
+        setPlayers(unsoldPlayers);
+        setUnsoldPlayers([]);
+        setCurrentPlayerIndex(0);
+        setPhaseRound(2);
+        setRound(2);
+      } else if (phaseRound === 2) {
+        // Move to Group B
+        const groupBPlayers = allPlayers.filter(p => !p.groupA);
+        setPlayers(groupBPlayers);
+        setUnsoldPlayers([]);
+        setCurrentPlayerIndex(0);
+        setCurrentPhase("groupB");
+        setPhaseRound(1);
+        setRound(3);
+      }
+    } else if (currentPhase === "groupB") {
+      if (phaseRound === 1 && unsoldPlayers.length > 0) {
+        // Round 2 of Group B
+        setPlayers(unsoldPlayers);
+        setUnsoldPlayers([]);
+        setCurrentPlayerIndex(0);
+        setPhaseRound(2);
+        setRound(4);
+      } else if (phaseRound === 2 && unsoldPlayers.length > 0) {
+        // Final round
+        setPhaseRound(3);
+        setRound(5);
+      }
+    }
+  };
+
+  // Men's auction: Lot 1 → Lot 2 → Lot 3 → Lot 4 → Group B (2 rounds)
+  const handleMenRoundComplete = () => {
+    if (currentPhase.startsWith("lot")) {
+      const currentLot = parseInt(currentPhase.replace("lot", ""));
+      
+      if (currentLot < 4) {
+        // Move to next lot
+        const nextLot = currentLot + 1;
+        const nextLotPlayers = allPlayers.filter(p => p.groupA && p.slot === nextLot);
+        setPlayers(nextLotPlayers);
+        setUnsoldPlayers([]);
+        setCurrentPlayerIndex(0);
+        setCurrentPhase(`lot${nextLot}`);
+        setPhaseRound(1);
+        setRound(nextLot);
+      } else {
+        // Move to Group B
+        const groupBPlayers = allPlayers.filter(p => !p.groupA);
+        setPlayers(groupBPlayers);
+        setUnsoldPlayers([]);
+        setCurrentPlayerIndex(0);
+        setCurrentPhase("groupB");
+        setPhaseRound(1);
+        setRound(5);
+      }
+    } else if (currentPhase === "groupB") {
+      if (phaseRound === 1 && unsoldPlayers.length > 0) {
+        // Round 2 of Group B
+        setPlayers(unsoldPlayers);
+        setUnsoldPlayers([]);
+        setCurrentPlayerIndex(0);
+        setPhaseRound(2);
+        setRound(6);
+      } else if (phaseRound === 2 && unsoldPlayers.length > 0) {
+        // Final round
+        setPhaseRound(3);
+        setRound(7);
+      }
     }
   };
 
@@ -423,6 +540,25 @@ const CategoryAuction = () => {
     return canTeamBuyPlayer(teamName, currentPlayer);
   };
 
+  // Get phase information for display
+  const getPhaseInfo = () => {
+    if (category === "women") {
+      if (currentPhase === "groupA") {
+        return `Group A - Round ${phaseRound}`;
+      } else if (currentPhase === "groupB") {
+        return `Group B - Round ${phaseRound}`;
+      }
+    } else if (category === "men") {
+      if (currentPhase.startsWith("lot")) {
+        const lotNum = currentPhase.replace("lot", "");
+        return `Lot ${lotNum}`;
+      } else if (currentPhase === "groupB") {
+        return `Group B - Round ${phaseRound}`;
+      }
+    }
+    return "";
+  };
+
   if (isLoading) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
@@ -453,6 +589,7 @@ const CategoryAuction = () => {
           soldPlayers={soldPlayers.length} 
           unsoldPlayers={unsoldPlayers.length}
           categoryName={config.name}
+          phaseInfo={getPhaseInfo()}
         />
         
         {/* Data Management Buttons */}
@@ -584,7 +721,11 @@ const CategoryAuction = () => {
               teams={teams} 
               onSold={handleSold} 
               onUnsold={handleUnsold} 
-              allowZeroPurchase={round === 3}
+              allowZeroPurchase={
+                (category === "women" && currentPhase === "groupB" && phaseRound >= 2) ||
+                (category === "men" && currentPhase === "groupB" && phaseRound >= 2) ||
+                (category === "veterans" && phaseRound >= 3)
+              }
               category={category}
               constraintInfo={getConstraintInfo}
             />

@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import TeamCard from "@/components/TeamCard";
 import BiddingPanel from "@/components/BiddingPanel";
@@ -38,15 +38,23 @@ const CategoryAuction = () => {
   const navigate = useNavigate();
   
   // Redirect if invalid category
+  useEffect(() => {
+    if (!category || !["men", "women", "veterans"].includes(category)) {
+      navigate("/", { replace: true });
+    }
+  }, [category, navigate]);
+
   if (!category || !["men", "women", "veterans"].includes(category)) {
-    navigate("/");
-    return null;
+    return <div className="min-h-screen bg-background flex items-center justify-center">
+      <p>Redirecting...</p>
+    </div>;
   }
 
   const config = getCategoryConfig(category);
   const STORAGE_KEY = `auction_data_${category}`;
 
-  const [teams, setTeams] = useState(config.teams);
+  const [teams, setTeams] = useState(() => config.teams);
+  const [isLoading, setIsLoading] = useState(true);
   const [players, setPlayers] = useState<Player[]>([]);
   const [currentPlayerIndex, setCurrentPlayerIndex] = useState(0);
   const [soldPlayers, setSoldPlayers] = useState<Player[]>([]);
@@ -67,6 +75,8 @@ const CategoryAuction = () => {
 
   // Initialize slot/Group A tracking
   useEffect(() => {
+    if (!category) return;
+    const config = getCategoryConfig(category);
     const initialSlotUsage: TeamSlotUsage = {};
     const initialGroupAUsage: TeamGroupAUsage = {};
     
@@ -90,6 +100,10 @@ const CategoryAuction = () => {
 
   // Fetch players from Google Sheets
   useEffect(() => {
+    if (!category) return;
+    
+    const config = getCategoryConfig(category);
+    
     const fetchPlayersFromSheet = async () => {
       try {
         const endpoint = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:json&gid=${config.sheetGid}`;
@@ -178,13 +192,15 @@ const CategoryAuction = () => {
 
         setPlayers(normalized);
         setCurrentPlayerIndex(0);
+        setIsLoading(false);
       } catch (err) {
         console.error("Failed to load players from sheet", err);
+        setIsLoading(false);
       }
     };
 
     fetchPlayersFromSheet();
-  }, [category, config]);
+  }, [category]);
 
   // Save to local storage
   const saveToLocalStorage = (player: Player, status: "sold" | "unsold", teamName?: string, amount?: number) => {
@@ -406,6 +422,16 @@ const CategoryAuction = () => {
     if (!currentPlayer) return null;
     return canTeamBuyPlayer(teamName, currentPlayer);
   };
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="text-center">
+          <p className="text-lg text-muted-foreground">Loading auction data...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background">

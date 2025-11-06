@@ -17,9 +17,7 @@ const App = () => (
       <BrowserRouter>
         <Routes>
           <Route path="/" element={<Landing />} />
-          <Route path="/auction/men" element={<CategoryAuction />} />
-          <Route path="/auction/women" element={<CategoryAuction />} />
-          <Route path="/auction/veterans" element={<CategoryAuction />} />
+          <Route path="/auction/:category" element={<CategoryAuction />} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes>

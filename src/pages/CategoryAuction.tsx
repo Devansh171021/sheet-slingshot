@@ -420,13 +420,21 @@ const CategoryAuction = () => {
       handleMenRoundComplete();
     } else {
       // Veterans - standard rounds
-      if (phaseRound === 1 && unsoldPlayers.length > 0) {
-        setPlayers(unsoldPlayers);
-        setUnsoldPlayers([]);
-        setCurrentPlayerIndex(0);
-        setPhaseRound(2);
-        setRound(2);
+      if (phaseRound === 1) {
+        if (unsoldPlayers.length > 0) {
+          // Round 2 - only if there are unsold players
+          setPlayers(unsoldPlayers);
+          setUnsoldPlayers([]);
+          setCurrentPlayerIndex(0);
+          setPhaseRound(2);
+          setRound(2);
+        } else {
+          // All players sold, auction complete
+          setPhaseRound(3);
+          setRound(3);
+        }
       } else if (phaseRound === 2 && unsoldPlayers.length > 0) {
+        // Final round
         setPhaseRound(3);
         setRound(3);
       }
@@ -436,15 +444,26 @@ const CategoryAuction = () => {
   // Women's auction: Group A (2 rounds) → Group B (2 rounds)
   const handleWomenRoundComplete = () => {
     if (currentPhase === "groupA") {
-      if (phaseRound === 1 && unsoldPlayers.length > 0) {
-        // Round 2 of Group A
-        setPlayers(unsoldPlayers);
-        setUnsoldPlayers([]);
-        setCurrentPlayerIndex(0);
-        setPhaseRound(2);
-        setRound(2);
+      if (phaseRound === 1) {
+        if (unsoldPlayers.length > 0) {
+          // Round 2 of Group A - only if there are unsold players
+          setPlayers(unsoldPlayers);
+          setUnsoldPlayers([]);
+          setCurrentPlayerIndex(0);
+          setPhaseRound(2);
+          setRound(2);
+        } else {
+          // All players sold, move to Group B
+          const groupBPlayers = allPlayers.filter(p => !p.groupA);
+          setPlayers(groupBPlayers);
+          setUnsoldPlayers([]);
+          setCurrentPlayerIndex(0);
+          setCurrentPhase("groupB");
+          setPhaseRound(1);
+          setRound(3);
+        }
       } else if (phaseRound === 2) {
-        // Move to Group B
+        // Move to Group B after Round 2
         const groupBPlayers = allPlayers.filter(p => !p.groupA);
         setPlayers(groupBPlayers);
         setUnsoldPlayers([]);
@@ -454,13 +473,19 @@ const CategoryAuction = () => {
         setRound(3);
       }
     } else if (currentPhase === "groupB") {
-      if (phaseRound === 1 && unsoldPlayers.length > 0) {
-        // Round 2 of Group B
-        setPlayers(unsoldPlayers);
-        setUnsoldPlayers([]);
-        setCurrentPlayerIndex(0);
-        setPhaseRound(2);
-        setRound(4);
+      if (phaseRound === 1) {
+        if (unsoldPlayers.length > 0) {
+          // Round 2 of Group B - only if there are unsold players
+          setPlayers(unsoldPlayers);
+          setUnsoldPlayers([]);
+          setCurrentPlayerIndex(0);
+          setPhaseRound(2);
+          setRound(4);
+        } else {
+          // All players sold, auction complete
+          setPhaseRound(3);
+          setRound(5);
+        }
       } else if (phaseRound === 2 && unsoldPlayers.length > 0) {
         // Final round
         setPhaseRound(3);
@@ -474,6 +499,7 @@ const CategoryAuction = () => {
     if (currentPhase.startsWith("lot")) {
       const currentLot = parseInt(currentPhase.replace("lot", ""));
       
+      // Lots only have 1 round - always move to next lot or Group B
       if (currentLot < 4) {
         // Move to next lot
         const nextLot = currentLot + 1;
@@ -495,13 +521,19 @@ const CategoryAuction = () => {
         setRound(5);
       }
     } else if (currentPhase === "groupB") {
-      if (phaseRound === 1 && unsoldPlayers.length > 0) {
-        // Round 2 of Group B
-        setPlayers(unsoldPlayers);
-        setUnsoldPlayers([]);
-        setCurrentPlayerIndex(0);
-        setPhaseRound(2);
-        setRound(6);
+      if (phaseRound === 1) {
+        if (unsoldPlayers.length > 0) {
+          // Round 2 of Group B - only if there are unsold players
+          setPlayers(unsoldPlayers);
+          setUnsoldPlayers([]);
+          setCurrentPlayerIndex(0);
+          setPhaseRound(2);
+          setRound(6);
+        } else {
+          // All players sold, auction complete
+          setPhaseRound(3);
+          setRound(7);
+        }
       } else if (phaseRound === 2 && unsoldPlayers.length > 0) {
         // Final round
         setPhaseRound(3);

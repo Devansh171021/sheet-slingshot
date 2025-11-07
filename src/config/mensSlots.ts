@@ -15,7 +15,7 @@ export const MENS_SLOTS: string[][] = [
     "Adarsh",
     "Vikash Kumar",
     "Siddhant Singh",
-    "Subhrajeet Roychowdhry",
+    "Subhrajeet Roychowdhuri ",
     "Sudipta Bhowmik",
     "Surajit Mondal",
     "Jonty",
@@ -24,7 +24,7 @@ export const MENS_SLOTS: string[][] = [
   // Lot 2 - 8 players
   [
     "Anshuman Dutta",
-    "Anirban Bandopadhayay",
+    "Anirban Bandopadhayay ",
     "Jayant Kumar",
     "Subham saroj",
     "Sankha",
@@ -49,11 +49,11 @@ export const MENS_SLOTS: string[][] = [
   [
     "Subhajeet Paul",
     "Pranendu Banerjee",
-    "AKD",
+    "Avishek Kumar Dutta",
     "Subhojit das",
-    "Ananda",
+    "Ashmit Chowdhury",
     "Amit Sandilya",
-    "Asmit",
+    "Ashmit Chowdhury",
     "Anil Singhal",
   ],
 ];
@@ -99,6 +99,7 @@ export const getPlayerLotOrder = (playerName: string): number => {
   
   return -1; // Not found
 };
+
 
 
 

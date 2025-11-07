@@ -39,7 +39,7 @@ export const MENS_SLOTS: string[][] = [
     "Pradip Naskar",
     "IRFAN AHMED",
     "Krishnendu Chatterjee",
-    "LN BOSE",
+    "L N BOSE",
     "Abhinav Choudhury",
     "Dibyajyoti Basu",
     "Himanshu",
@@ -99,6 +99,7 @@ export const getPlayerLotOrder = (playerName: string): number => {
   
   return -1; // Not found
 };
+
 
 
 

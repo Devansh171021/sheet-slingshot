@@ -59,6 +59,13 @@ export const MENS_SLOTS: string[][] = [
 ];
 
 /**
+ * Check if a player is in Group A (any slot)
+ */
+export const isGroupAPlayer = (playerName: string): boolean => {
+  return getPlayerSlot(playerName) > 0;
+};
+
+/**
  * Helper function to get the slot number (1-4) for a given player name
  * Returns 0 if player is not in any slot (i.e., is in Group B)
  */

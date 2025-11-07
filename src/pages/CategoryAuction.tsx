@@ -23,6 +23,8 @@ interface Player {
   roleNormalized: string;
   groupA?: boolean;
   slot?: number;
+  team?: string;
+  soldPrice?: number;
 }
 
 interface TeamSlotUsage {

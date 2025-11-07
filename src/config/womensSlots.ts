@@ -33,6 +33,13 @@ export const WOMENS_LOTS: string[][] = [
 ];
 
 /**
+ * Check if a player is in Group A (any lot)
+ */
+export const isGroupAPlayer = (playerName: string): boolean => {
+  return getPlayerLot(playerName) > 0;
+};
+
+/**
  * Helper function to get the lot number (1-3) for a given player name
  * Returns 0 if player is not in any lot (i.e., is in Group B)
  */

@@ -140,7 +140,8 @@ const CategoryAuction = () => {
           const imageUrlRaw =
             obj["Image"] || obj["ImageUrl"] || obj["Photo"] || obj["image"] || obj["image_url"] || "";
 
-          const basePrice = Number(basePriceRaw) || 500;
+          // Override base price to 5000 for all players across all categories
+          const basePrice = 5000;
 
           const player: Player = {
             id: `sheet-${idx}`,
@@ -154,10 +155,10 @@ const CategoryAuction = () => {
             roleNormalized: normalizeRole(role),
           };
 
-          // Determine Group A status and slot
+          // Determine Group A status and slot/lot
           if (config.hasGrouping) {
             player.groupA = isGroupAPlayer(name, category);
-            if (category === "men" && player.groupA) {
+            if ((category === "men" || category === "women") && player.groupA) {
               player.slot = getPlayerSlotNumber(name, category);
             }
           }
@@ -203,10 +204,10 @@ const CategoryAuction = () => {
         
         // Initialize phase based on category
         if (category === "women") {
-          // Start with Group A
-          const groupAPlayers = normalized.filter(p => p.groupA);
-          setPlayers(groupAPlayers);
-          setCurrentPhase("groupA");
+          // Start with Lot 1
+          const lot1Players = normalized.filter(p => p.groupA && p.slot === 1);
+          setPlayers(lot1Players);
+          setCurrentPhase("lot1");
           setPhaseRound(1);
           setRound(1);
         } else if (category === "men") {
@@ -315,42 +316,77 @@ const CategoryAuction = () => {
   };
 
   // Check if team can buy this player (constraint checking)
-  const canTeamBuyPlayer = (teamName: string, player: Player): { canBuy: boolean; reason?: string } => {
+  const canTeamBuyPlayer = (teamName: string, player: Player, bidAmount?: number): { canBuy: boolean; reason?: string } => {
     if (!player || !config.hasGrouping) {
       return { canBuy: true }; // Veterans or no grouping - no constraints
     }
 
-    // Men's category: Check slot constraints
-    if (category === "men" && player.groupA && player.slot) {
+    // Men's and Women's category: Check slot/lot constraints
+    if ((category === "men" || category === "women") && player.groupA && player.slot) {
       const teamSlots = teamSlotUsage[teamName] || new Set();
       
-      // Check if team already has a player from this slot
+      // Check if team already has a player from this slot/lot
       if (teamSlots.has(player.slot)) {
         return { 
           canBuy: false, 
-          reason: `Team already has a player from Slot ${player.slot}` 
+          reason: `Team already has a player from Lot ${player.slot}` 
         };
       }
       
-      // Check if team already has 4 Group A players (max slots)
-      if (teamSlots.size >= 4) {
+      // Check if team already has max Group A players (max slots/lots)
+      const maxSlots = category === "men" ? 4 : 3;
+      if (teamSlots.size >= maxSlots) {
         return { 
           canBuy: false, 
-          reason: "Team already has 4 Group A players (max allowed)" 
+          reason: `Team already has ${maxSlots} Group A players (max allowed)` 
         };
+      }
+
+      // Check budget constraint: Teams must have at least 25,000 points remaining after Group A lots
+      if (bidAmount !== undefined && currentPhase.startsWith("lot")) {
+        const team = teams.find(t => t.name === teamName);
+        if (team) {
+          const remainingAfterPurchase = team.purse - bidAmount;
+          if (remainingAfterPurchase < 25000) {
+            return {
+              canBuy: false,
+              reason: `Purchase would leave ${remainingAfterPurchase.toLocaleString()} points. Teams must have at least 25,000 points remaining after Group A auction.`
+            };
+          }
+        }
       }
     }
 
-    // Women's category: Check Group A limit
-    if (category === "women" && player.groupA) {
-      const groupACount = teamGroupAUsage[teamName] || 0;
-      const maxGroupA = config.groupARules?.maxPerTeam || 3;
-      
-      if (groupACount >= maxGroupA) {
-        return { 
-          canBuy: false, 
-          reason: `Team already has ${maxGroupA} Group A players (max allowed)` 
-        };
+    // Men's category Group B: Check budget constraint for completing roster
+    // Each team must have exactly 11 players total, and each Group B player costs minimum 5,000 points
+    if (category === "men" && !player.groupA && currentPhase === "groupB" && bidAmount !== undefined) {
+      const team = teams.find(t => t.name === teamName);
+      if (team) {
+        // Check if team already has 11 players
+        if (team.playerCount >= 11) {
+          return {
+            canBuy: false,
+            reason: `Team already has 11 players (full roster). Cannot buy more players.`
+          };
+        }
+        
+        const currentPlayerCount = team.playerCount;
+        const playersAfterPurchase = currentPlayerCount + 1; // Count after this purchase
+        const playersRemaining = 11 - playersAfterPurchase; // Players still needed after this purchase
+        
+        // Only check budget constraint if there are remaining players needed
+        if (playersRemaining > 0) {
+          const minRequiredForRemaining = playersRemaining * 5000; // Minimum points needed for remaining players
+          const remainingAfterPurchase = team.purse - bidAmount;
+          
+          if (remainingAfterPurchase < minRequiredForRemaining) {
+            const maxAllowedSpend = team.purse - minRequiredForRemaining;
+            return {
+              canBuy: false,
+              reason: `Team has ${currentPlayerCount} players. After this purchase, ${playersRemaining} more players needed. Must keep at least ${minRequiredForRemaining.toLocaleString()} points (${minRequiredForRemaining / 1000}K) for remaining players. Maximum bid: ${maxAllowedSpend.toLocaleString()} points.`
+            };
+          }
+        }
       }
     }
 
@@ -367,8 +403,8 @@ const CategoryAuction = () => {
     );
     setTeams(updatedTeams);
 
-    // Update slot usage for Men's
-    if (category === "men" && currentPlayer.groupA && currentPlayer.slot) {
+    // Update slot/lot usage for Men's and Women's
+    if ((category === "men" || category === "women") && currentPlayer.groupA && currentPlayer.slot) {
       setTeamSlotUsage(prev => {
         const newUsage = { ...prev };
         if (!newUsage[teamName]) {
@@ -377,14 +413,6 @@ const CategoryAuction = () => {
         newUsage[teamName] = new Set(newUsage[teamName]).add(currentPlayer.slot!);
         return newUsage;
       });
-    }
-
-    // Update Group A usage for Women's
-    if (category === "women" && currentPlayer.groupA) {
-      setTeamGroupAUsage(prev => ({
-        ...prev,
-        [teamName]: (prev[teamName] || 0) + 1,
-      }));
     }
 
     const soldPlayer = { ...currentPlayer, team: teamName, soldPrice: amount };
@@ -441,36 +469,68 @@ const CategoryAuction = () => {
     }
   };
 
-  // Women's auction: Group A (2 rounds) → Group B (2 rounds)
+  // Women's auction: Lot 1 Round 1 → Lot 1 Round 2 → Lot 2 Round 1 → Lot 2 Round 2 → Lot 3 Round 1 → Lot 3 Round 2 → Group B (2 rounds)
   const handleWomenRoundComplete = () => {
-    if (currentPhase === "groupA") {
+    if (currentPhase.startsWith("lot")) {
+      const currentLot = parseInt(currentPhase.replace("lot", ""));
+      
       if (phaseRound === 1) {
-        if (unsoldPlayers.length > 0) {
-          // Round 2 of Group A - only if there are unsold players
-          setPlayers(unsoldPlayers);
+        // Round 1 completed - check if there are unsold players for this lot
+        // Filter unsold players from current round that belong to this lot
+        const currentLotUnsold = unsoldPlayers.filter(p => p.groupA && p.slot === currentLot);
+        if (currentLotUnsold.length > 0) {
+          // Round 2 of current lot - show only unsold players from this lot
+          setPlayers(currentLotUnsold);
           setUnsoldPlayers([]);
           setCurrentPlayerIndex(0);
           setPhaseRound(2);
-          setRound(2);
+          // Round number: Lot 1 R1=1, Lot 1 R2=2, Lot 2 R1=3, Lot 2 R2=4, Lot 3 R1=5, Lot 3 R2=6
+          setRound((currentLot - 1) * 2 + 2);
         } else {
-          // All players sold, move to Group B
+          // No unsold players, move to next lot or Group B
+          if (currentLot < 3) {
+            // Move to next lot Round 1
+            const nextLot = currentLot + 1;
+            const nextLotPlayers = allPlayers.filter(p => p.groupA && p.slot === nextLot);
+            setPlayers(nextLotPlayers);
+            setUnsoldPlayers([]);
+            setCurrentPlayerIndex(0);
+            setCurrentPhase(`lot${nextLot}`);
+            setPhaseRound(1);
+            setRound((nextLot - 1) * 2 + 1);
+          } else {
+            // Move to Group B Round 1
+            const groupBPlayers = allPlayers.filter(p => !p.groupA);
+            setPlayers(groupBPlayers);
+            setUnsoldPlayers([]);
+            setCurrentPlayerIndex(0);
+            setCurrentPhase("groupB");
+            setPhaseRound(1);
+            setRound(7); // After Lot 3 Round 2 (round 6), Group B Round 1 is round 7
+          }
+        }
+      } else if (phaseRound === 2) {
+        // Round 2 completed - move to next lot or Group B
+        if (currentLot < 3) {
+          // Move to next lot Round 1
+          const nextLot = currentLot + 1;
+          const nextLotPlayers = allPlayers.filter(p => p.groupA && p.slot === nextLot);
+          setPlayers(nextLotPlayers);
+          setUnsoldPlayers([]);
+          setCurrentPlayerIndex(0);
+          setCurrentPhase(`lot${nextLot}`);
+          setPhaseRound(1);
+          setRound((nextLot - 1) * 2 + 1);
+        } else {
+          // Move to Group B Round 1
           const groupBPlayers = allPlayers.filter(p => !p.groupA);
           setPlayers(groupBPlayers);
           setUnsoldPlayers([]);
           setCurrentPlayerIndex(0);
           setCurrentPhase("groupB");
           setPhaseRound(1);
-          setRound(3);
+          setRound(7);
         }
-      } else if (phaseRound === 2) {
-        // Move to Group B after Round 2
-        const groupBPlayers = allPlayers.filter(p => !p.groupA);
-        setPlayers(groupBPlayers);
-        setUnsoldPlayers([]);
-        setCurrentPlayerIndex(0);
-        setCurrentPhase("groupB");
-        setPhaseRound(1);
-        setRound(3);
       }
     } else if (currentPhase === "groupB") {
       if (phaseRound === 1) {
@@ -480,45 +540,82 @@ const CategoryAuction = () => {
           setUnsoldPlayers([]);
           setCurrentPlayerIndex(0);
           setPhaseRound(2);
-          setRound(4);
+          setRound(8);
         } else {
           // All players sold, auction complete
           setPhaseRound(3);
-          setRound(5);
+          setRound(9);
         }
       } else if (phaseRound === 2 && unsoldPlayers.length > 0) {
         // Final round
         setPhaseRound(3);
-        setRound(5);
+        setRound(9);
       }
     }
   };
 
-  // Men's auction: Lot 1 → Lot 2 → Lot 3 → Lot 4 → Group B (2 rounds)
+  // Men's auction: Lot 1 Round 1 → Lot 1 Round 2 → Lot 2 Round 1 → Lot 2 Round 2 → ... → Group B (2 rounds)
   const handleMenRoundComplete = () => {
     if (currentPhase.startsWith("lot")) {
       const currentLot = parseInt(currentPhase.replace("lot", ""));
       
-      // Lots only have 1 round - always move to next lot or Group B
-      if (currentLot < 4) {
-        // Move to next lot
-        const nextLot = currentLot + 1;
-        const nextLotPlayers = allPlayers.filter(p => p.groupA && p.slot === nextLot);
-        setPlayers(nextLotPlayers);
-        setUnsoldPlayers([]);
-        setCurrentPlayerIndex(0);
-        setCurrentPhase(`lot${nextLot}`);
-        setPhaseRound(1);
-        setRound(nextLot);
-      } else {
-        // Move to Group B
-        const groupBPlayers = allPlayers.filter(p => !p.groupA);
-        setPlayers(groupBPlayers);
-        setUnsoldPlayers([]);
-        setCurrentPlayerIndex(0);
-        setCurrentPhase("groupB");
-        setPhaseRound(1);
-        setRound(5);
+      if (phaseRound === 1) {
+        // Round 1 completed - check if there are unsold players for this lot
+        // Filter unsold players from current round that belong to this lot
+        const currentLotUnsold = unsoldPlayers.filter(p => p.groupA && p.slot === currentLot);
+        if (currentLotUnsold.length > 0) {
+          // Round 2 of current lot - show only unsold players from this lot
+          setPlayers(currentLotUnsold);
+          setUnsoldPlayers([]);
+          setCurrentPlayerIndex(0);
+          setPhaseRound(2);
+          // Round number: Lot 1 R1=1, Lot 1 R2=2, Lot 2 R1=3, Lot 2 R2=4, etc.
+          setRound((currentLot - 1) * 2 + 2);
+        } else {
+          // No unsold players, move to next lot or Group B
+          if (currentLot < 4) {
+            // Move to next lot Round 1
+            const nextLot = currentLot + 1;
+            const nextLotPlayers = allPlayers.filter(p => p.groupA && p.slot === nextLot);
+            setPlayers(nextLotPlayers);
+            setUnsoldPlayers([]);
+            setCurrentPlayerIndex(0);
+            setCurrentPhase(`lot${nextLot}`);
+            setPhaseRound(1);
+            setRound((nextLot - 1) * 2 + 1);
+          } else {
+            // Move to Group B Round 1
+            const groupBPlayers = allPlayers.filter(p => !p.groupA);
+            setPlayers(groupBPlayers);
+            setUnsoldPlayers([]);
+            setCurrentPlayerIndex(0);
+            setCurrentPhase("groupB");
+            setPhaseRound(1);
+            setRound(9); // After Lot 4 Round 2 (round 8), Group B Round 1 is round 9
+          }
+        }
+      } else if (phaseRound === 2) {
+        // Round 2 completed - move to next lot or Group B
+        if (currentLot < 4) {
+          // Move to next lot Round 1
+          const nextLot = currentLot + 1;
+          const nextLotPlayers = allPlayers.filter(p => p.groupA && p.slot === nextLot);
+          setPlayers(nextLotPlayers);
+          setUnsoldPlayers([]);
+          setCurrentPlayerIndex(0);
+          setCurrentPhase(`lot${nextLot}`);
+          setPhaseRound(1);
+          setRound((nextLot - 1) * 2 + 1);
+        } else {
+          // Move to Group B Round 1
+          const groupBPlayers = allPlayers.filter(p => !p.groupA);
+          setPlayers(groupBPlayers);
+          setUnsoldPlayers([]);
+          setCurrentPlayerIndex(0);
+          setCurrentPhase("groupB");
+          setPhaseRound(1);
+          setRound(9);
+        }
       }
     } else if (currentPhase === "groupB") {
       if (phaseRound === 1) {
@@ -528,16 +625,29 @@ const CategoryAuction = () => {
           setUnsoldPlayers([]);
           setCurrentPlayerIndex(0);
           setPhaseRound(2);
-          setRound(6);
+          setRound(10);
         } else {
           // All players sold, auction complete
-          setPhaseRound(3);
-          setRound(7);
+          setPhaseRound(4);
+          setRound(12);
         }
-      } else if (phaseRound === 2 && unsoldPlayers.length > 0) {
-        // Final round
-        setPhaseRound(3);
-        setRound(7);
+      } else if (phaseRound === 2) {
+        if (unsoldPlayers.length > 0) {
+          // Round 3 of Group B - only if there are unsold players from round 2
+          setPlayers(unsoldPlayers);
+          setUnsoldPlayers([]);
+          setCurrentPlayerIndex(0);
+          setPhaseRound(3);
+          setRound(11);
+        } else {
+          // All players sold, auction complete
+          setPhaseRound(4);
+          setRound(12);
+        }
+      } else if (phaseRound === 3 && unsoldPlayers.length > 0) {
+        // Final round - auction complete
+        setPhaseRound(4);
+        setRound(12);
       }
     }
   };
@@ -567,23 +677,24 @@ const CategoryAuction = () => {
   };
 
   // Get constraint info for current player and team
-  const getConstraintInfo = (teamName: string) => {
+  const getConstraintInfo = (teamName: string, bidAmount?: number) => {
     if (!currentPlayer) return null;
-    return canTeamBuyPlayer(teamName, currentPlayer);
+    return canTeamBuyPlayer(teamName, currentPlayer, bidAmount);
   };
 
   // Get phase information for display
   const getPhaseInfo = () => {
     if (category === "women") {
-      if (currentPhase === "groupA") {
-        return `Group A - Round ${phaseRound}`;
+      if (currentPhase.startsWith("lot")) {
+        const lotNum = currentPhase.replace("lot", "");
+        return `Lot ${lotNum} - Round ${phaseRound}`;
       } else if (currentPhase === "groupB") {
         return `Group B - Round ${phaseRound}`;
       }
     } else if (category === "men") {
       if (currentPhase.startsWith("lot")) {
         const lotNum = currentPhase.replace("lot", "");
-        return `Lot ${lotNum}`;
+        return `Lot ${lotNum} - Round ${phaseRound}`;
       } else if (currentPhase === "groupB") {
         return `Group B - Round ${phaseRound}`;
       }

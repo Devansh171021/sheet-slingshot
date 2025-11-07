@@ -195,7 +195,8 @@ const Index = () => {
           const imageUrlRaw =
             obj["Image"] || obj["ImageUrl"] || obj["Photo"] || obj["image"] || obj["image_url"] || "";
 
-          const basePrice = Number(basePriceRaw) || 500; // Default to 500 points if not specified
+          // Override base price to 5000 for all players
+          const basePrice = 5000;
 
           return {
             id: `sheet-${idx}`,

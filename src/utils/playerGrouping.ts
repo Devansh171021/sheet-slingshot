@@ -1,5 +1,6 @@
 import { CategoryType, getCategoryConfig } from "@/config/categories";
 import { getPlayerSlot, isGroupAPlayer as mensIsGroupAPlayer } from "@/config/mensSlots";
+import { getPlayerLot, isGroupAPlayer as womensIsGroupAPlayer } from "@/config/womensSlots";
 
 /**
  * Check if a player is in Group A based on category rules
@@ -16,23 +17,24 @@ export const isGroupAPlayer = (playerName: string, category: CategoryType): bool
   }
   
   if (category === "women") {
-    // Check against predefined Group A list
-    const groupAPlayers = config.groupAPlayers || [];
-    const normalizedName = playerName.toLowerCase().trim();
-    return groupAPlayers.some(name => name.toLowerCase().trim() === normalizedName);
+    return womensIsGroupAPlayer(playerName);
   }
   
   return false;
 };
 
 /**
- * Get the slot number for a player (Men's category only)
- * Returns 0 if not in any slot (Group B)
+ * Get the slot/lot number for a player
+ * Returns 0 if not in any slot/lot (Group B)
  */
 export const getPlayerSlotNumber = (playerName: string, category: CategoryType): number => {
   if (category === "men") {
     return getPlayerSlot(playerName);
   }
+  if (category === "women") {
+    return getPlayerLot(playerName);
+  }
   return 0;
 };
+
 

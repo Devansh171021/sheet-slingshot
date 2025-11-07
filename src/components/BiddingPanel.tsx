@@ -29,7 +29,7 @@ interface BiddingPanelProps {
   onUnsold: () => void;
   allowZeroPurchase?: boolean;
   category?: CategoryType;
-  constraintInfo?: (teamName: string) => { canBuy: boolean; reason?: string } | null;
+  constraintInfo?: (teamName: string, bidAmount?: number) => { canBuy: boolean; reason?: string } | null;
 }
 
 const BiddingPanel = ({ 
@@ -44,8 +44,9 @@ const BiddingPanel = ({
   const [selectedTeam, setSelectedTeam] = useState<string>("");
   const [bidAmount, setBidAmount] = useState<string>("");
 
-  // Get constraint info for selected team
-  const constraint = selectedTeam && constraintInfo ? constraintInfo(selectedTeam) : null;
+  // Get constraint info for selected team (re-evaluate when bid amount changes)
+  const amountVal = bidAmount ? parseFloat(bidAmount) : undefined;
+  const constraint = selectedTeam && constraintInfo ? constraintInfo(selectedTeam, amountVal) : null;
   const canBuy = constraint?.canBuy ?? true;
   const constraintReason = constraint?.reason;
 
@@ -55,20 +56,26 @@ const BiddingPanel = ({
       return;
     }
 
-    // Check constraints
+    const amountVal = bidAmount ? parseFloat(bidAmount) : 0;
+
+    // Check constraints (with bid amount)
     if (constraintInfo) {
-      const constraint = constraintInfo(selectedTeam);
+      const constraint = constraintInfo(selectedTeam, amountVal);
       if (constraint && !constraint.canBuy) {
         toast.error(constraint.reason || "Cannot buy this player due to auction constraints");
         return;
       }
     }
 
-    const amountVal = bidAmount ? parseFloat(bidAmount) : 0;
-
     // If zero purchases are not allowed, require > 0
     if (!allowZeroPurchase && (!bidAmount || amountVal <= 0)) {
       toast.error("Please enter a valid bid amount");
+      return;
+    }
+
+    // Enforce minimum bid of 5000 points for all categories
+    if (amountVal > 0 && amountVal < 5000) {
+      toast.error("Minimum bid amount is 5,000 points");
       return;
     }
 
@@ -162,12 +169,13 @@ const BiddingPanel = ({
               id="amount"
               type="number"
               step="1"
-              min="0"
-              placeholder={allowZeroPurchase ? "Enter points (0 allowed)" : "Enter points (>0)"}
+              min="5000"
+              placeholder={allowZeroPurchase ? "Enter points (min 5,000)" : "Enter points (min 5,000)"}
               value={bidAmount}
               onChange={(e) => setBidAmount(e.target.value)}
               className="bg-input border-border text-foreground"
             />
+            <p className="text-xs text-muted-foreground">Minimum bid: 5,000 points</p>
           </div>
         </div>
 

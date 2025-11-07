@@ -9,17 +9,53 @@
  */
 
 export const MENS_SLOTS: string[][] = [
-  // Slot 1 - 8 players
-  [],
+  // Lot 1 - 8 players
+  [
+    "Vedprakash",
+    "Adarsh",
+    "Vikash Kumar",
+    "Siddhant Singh",
+    "Subhrajeet Roychowdh",
+    "Sudipta Bhowmik",
+    "Surajit Mondal",
+    "Jonty",
+  ],
   
-  // Slot 2 - 8 players
-  [],
+  // Lot 2 - 8 players
+  [
+    "Anshuman Dutta",
+    "Anirban Bandopadhaya",
+    "Jayant Kumar",
+    "Subham saroj",
+    "Sankha",
+    "Abhi Ghosh",
+    "Tuhin Ghosal",
+    "Prasenjit haldera",
+  ],
   
-  // Slot 3 - 8 players
-  [],
+  // Lot 3 - 8 players
+  [
+    "Debopratim Das",
+    "Pradip Naskar",
+    "IRFAN AHMED",
+    "Krishnendu Chatterjee",
+    "LN BOSE",
+    "Abhinav Choudhury",
+    "Dibyajyoti Basu",
+    "Himanshu",
+  ],
   
-  // Slot 4 - 8 players
-  [],
+  // Lot 4 - 8 players
+  [
+    "Subhajeet Paul",
+    "Pranendu Banerjee",
+    "AKD",
+    "Subhojit das",
+    "Ananda",
+    "Amit Sandilya",
+    "Asmit",
+    "Anil Singhal",
+  ],
 ];
 
 /**
@@ -45,4 +81,5 @@ export const getPlayerSlot = (playerName: string): number => {
 export const isGroupAPlayer = (playerName: string): boolean => {
   return getPlayerSlot(playerName) > 0;
 };
+
 

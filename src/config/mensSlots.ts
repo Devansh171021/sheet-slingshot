@@ -50,10 +50,10 @@ export const MENS_SLOTS: string[][] = [
     "Subhajeet Paul",
     "Pranendu Banerjee",
     "Avishek Kumar Dutta",
-    "Subhojit das",
+    "Subhojit Das",
     "Ashmit Chowdhury",
     "Amit Sandilya",
-    "Ashmit Chowdhury",
+    "Anandarup",
     "Anil Singhal",
   ],
 ];
@@ -99,6 +99,7 @@ export const getPlayerLotOrder = (playerName: string): number => {
   
   return -1; // Not found
 };
+
 
 
 

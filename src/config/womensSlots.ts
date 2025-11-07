@@ -50,9 +50,20 @@ export const getPlayerLot = (playerName: string): number => {
 };
 
 /**
- * Check if a player is in Group A (has a lot assignment)
+ * Get the order/index of a player within their lot (0-based)
+ * Returns -1 if player is not found in any lot
  */
-export const isGroupAPlayer = (playerName: string): boolean => {
-  return getPlayerLot(playerName) > 0;
+export const getPlayerLotOrder = (playerName: string): number => {
+  const normalizedName = playerName.toLowerCase().trim();
+  
+  for (let lotIndex = 0; lotIndex < WOMENS_LOTS.length; lotIndex++) {
+    const lot = WOMENS_LOTS[lotIndex];
+    const playerIndex = lot.findIndex(name => name.toLowerCase().trim() === normalizedName);
+    if (playerIndex !== -1) {
+      return playerIndex; // Return the index within the lot
+    }
+  }
+  
+  return -1; // Not found
 };
 

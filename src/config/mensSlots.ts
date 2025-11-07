@@ -76,10 +76,21 @@ export const getPlayerSlot = (playerName: string): number => {
 };
 
 /**
- * Check if a player is in Group A (has a slot assignment)
+ * Get the order/index of a player within their lot (0-based)
+ * Returns -1 if player is not found in any lot
  */
-export const isGroupAPlayer = (playerName: string): boolean => {
-  return getPlayerSlot(playerName) > 0;
+export const getPlayerLotOrder = (playerName: string): number => {
+  const normalizedName = playerName.toLowerCase().trim();
+  
+  for (let slotIndex = 0; slotIndex < MENS_SLOTS.length; slotIndex++) {
+    const slot = MENS_SLOTS[slotIndex];
+    const playerIndex = slot.findIndex(name => name.toLowerCase().trim() === normalizedName);
+    if (playerIndex !== -1) {
+      return playerIndex; // Return the index within the lot
+    }
+  }
+  
+  return -1; // Not found
 };
 
 

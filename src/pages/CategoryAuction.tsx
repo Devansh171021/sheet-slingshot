@@ -9,7 +9,7 @@ import { ChevronRight, ChevronLeft, User, Download, Trash2, ArrowLeft } from "lu
 import { CategoryType, getCategoryConfig, SHEET_ID } from "@/config/categories";
 import { normalizeRole, roleOrder, buildImageCandidates } from "@/utils/playerUtils";
 import { normalizeImageUrl } from "@/utils/playerUtils";
-import { isGroupAPlayer, getPlayerSlotNumber } from "@/utils/playerGrouping";
+import { isGroupAPlayer, getPlayerSlotNumber, getPlayerLotOrder } from "@/utils/playerGrouping";
 
 interface Player {
   id: string;
@@ -204,15 +204,27 @@ const CategoryAuction = () => {
         
         // Initialize phase based on category
         if (category === "women") {
-          // Start with Lot 1
-          const lot1Players = normalized.filter(p => p.groupA && p.slot === 1);
+          // Start with Lot 1 - sort by lot order
+          const lot1Players = normalized
+            .filter(p => p.groupA && p.slot === 1)
+            .sort((a, b) => {
+              const orderA = getPlayerLotOrder(a.name, category);
+              const orderB = getPlayerLotOrder(b.name, category);
+              return orderA - orderB;
+            });
           setPlayers(lot1Players);
           setCurrentPhase("lot1");
           setPhaseRound(1);
           setRound(1);
         } else if (category === "men") {
-          // Start with Lot 1
-          const lot1Players = normalized.filter(p => p.groupA && p.slot === 1);
+          // Start with Lot 1 - sort by lot order
+          const lot1Players = normalized
+            .filter(p => p.groupA && p.slot === 1)
+            .sort((a, b) => {
+              const orderA = getPlayerLotOrder(a.name, category);
+              const orderB = getPlayerLotOrder(b.name, category);
+              return orderA - orderB;
+            });
           setPlayers(lot1Players);
           setCurrentPhase("lot1");
           setPhaseRound(1);
@@ -491,7 +503,13 @@ const CategoryAuction = () => {
           if (currentLot < 3) {
             // Move to next lot Round 1
             const nextLot = currentLot + 1;
-            const nextLotPlayers = allPlayers.filter(p => p.groupA && p.slot === nextLot);
+            const nextLotPlayers = allPlayers
+              .filter(p => p.groupA && p.slot === nextLot)
+              .sort((a, b) => {
+                const orderA = getPlayerLotOrder(a.name, category);
+                const orderB = getPlayerLotOrder(b.name, category);
+                return orderA - orderB;
+              });
             setPlayers(nextLotPlayers);
             setUnsoldPlayers([]);
             setCurrentPlayerIndex(0);
@@ -514,7 +532,13 @@ const CategoryAuction = () => {
         if (currentLot < 3) {
           // Move to next lot Round 1
           const nextLot = currentLot + 1;
-          const nextLotPlayers = allPlayers.filter(p => p.groupA && p.slot === nextLot);
+          const nextLotPlayers = allPlayers
+            .filter(p => p.groupA && p.slot === nextLot)
+            .sort((a, b) => {
+              const orderA = getPlayerLotOrder(a.name, category);
+              const orderB = getPlayerLotOrder(b.name, category);
+              return orderA - orderB;
+            });
           setPlayers(nextLotPlayers);
           setUnsoldPlayers([]);
           setCurrentPlayerIndex(0);

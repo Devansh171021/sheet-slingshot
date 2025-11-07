@@ -38,7 +38,7 @@ const Landing = () => {
       <div className="container max-w-6xl mx-auto">
         <div className="text-center mb-12">
           <h1 className="text-5xl font-bold bg-gradient-primary bg-clip-text text-transparent mb-4">
-            Cricket Player Auction
+            SWPL 5.0 Player Auction
           </h1>
           <p className="text-xl text-muted-foreground">
             Select a category to begin the auction

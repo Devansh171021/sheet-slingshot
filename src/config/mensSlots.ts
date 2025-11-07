@@ -51,9 +51,9 @@ export const MENS_SLOTS: string[][] = [
     "Pranendu Banerjee",
     "Avishek Kumar Dutta",
     "Subhojit Das",
-    "Ashmit Chowdhury",
-    "Amit Sandilya",
     "Anandarup",
+    "Amit Sandilya",
+    "Ashmit Chowdhury",
     "Anil Singhal",
   ],
 ];
